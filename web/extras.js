@@ -47,7 +47,7 @@
     const d = entry.result || {};
     audio.pause();
     box.innerHTML = `
-      <button class="xbtn" id="xSpeak">🔊 Hear from your ${safe(plantName(d).toLowerCase())}</button>
+      <button class="xbtn" id="xSpeak">🔊 Listen</button>
       <div class="xsrc" id="xSrc" hidden></div>`;
 
     // 🔊 the plant talks (OpenAI)
@@ -56,13 +56,13 @@
       if (speak.classList.contains("playing")) {
         audio.pause();
         speak.classList.remove("playing");
-        speak.textContent = `🔊 Hear from your ${plantName(d).toLowerCase()}`;
+        speak.textContent = "🔊 Listen";
         return;
       }
       audio.src = SILENT;
       audio.play().catch(() => {});
       speak.disabled = true;
-      speak.textContent = "🌱 Clearing its throat…";
+      speak.textContent = "🌱 …";
       try {
         const r = await fetch(withQ("/api/speak"), {
           method: "POST",
@@ -74,10 +74,10 @@
         audio.src = URL.createObjectURL(await r.blob());
         await audio.play();
         speak.classList.add("playing");
-        speak.textContent = "⏸ Your plant is talking…";
+        speak.textContent = "⏸ Pause";
         audio.onended = () => {
           speak.classList.remove("playing");
-          speak.textContent = `🔊 Hear it again`;
+          speak.textContent = "🔊 Again";
         };
       } catch (e) {
         if (my !== token) return;

@@ -83,7 +83,7 @@
     if (!LN()) return null;
     const b = document.createElement("button");
     b.className = "ghost g-remind";
-    b.textContent = `⏰ Remind me to re-check in ${days} day${days === 1 ? "" : "s"}`;
+    b.textContent = `⏰ Remind me in ${days} day${days === 1 ? "" : "s"}`;
     b.onclick = async () => {
       b.disabled = true;
       await remind(p, days);
@@ -435,7 +435,7 @@
     last.hidden = true;
     fileCheckup(entry, fullPhoto)
       .then(async (p) => {
-        saved.innerHTML = `🪴 <span>Saved to My plants: <b>${safe(p.name)}</b> · ${p.count} checkup${p.count > 1 ? "s" : ""}</span>`;
+        saved.innerHTML = `🪴 <span>Saved · <b>${safe(p.name)}</b> · ${p.count} photo${p.count > 1 ? "s" : ""}</span>`;
         saved.className = "g-saved on";
         saved.onclick = () => openPlant(p.id);
         const old = document.querySelector(".g-saved + .g-remind");
