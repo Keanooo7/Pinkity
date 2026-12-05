@@ -54,6 +54,48 @@
   const img = (b64) => (b64 ? `data:image/jpeg;base64,${b64}` : "");
   let recheckId = null; // set by "Re-check": the next diagnosis is filed under this plant whatever it's called
 
+  // ---------- re-check reminders (iPhone app only: @capacitor/local-notifications) ----------
+  const LN = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+  const isDemo = () => typeof state !== "undefined" && state.demo;
+  const tell = (m) => (typeof toast === "function" ? toast(m) : null);
+  async function remind(p, days) {
+    const ln = LN();
+    if (!ln) return;
+    try {
+      const perm = await ln.requestPermissions();
+      if (perm && perm.display && perm.display !== "granted") return tell("Turn on notifications for In the Pink in Settings to get reminders");
+      const at = new Date(Date.now() + (isDemo() ? 10_000 : days * 86_400_000));
+      await ln.schedule({
+        notifications: [{
+          id: Math.floor(Date.now() / 1000) % 2147483647,
+          title: `Time to re-check your ${p.name.toLowerCase()} 🌸`,
+          body: `It's been ${days} day${days === 1 ? "" : "s"}. Snap it from the same angle and see if it's getting better.`,
+          schedule: { at },
+          extra: { plantId: p.id },
+        }],
+      });
+      tell(isDemo() ? "Reminder set (demo: in 10 seconds)" : `Reminder set for ${at.toLocaleDateString(undefined, { weekday: "long" })}`);
+    } catch (e) {
+      tell("Couldn't set the reminder");
+    }
+  }
+  function remindButton(p, days) {
+    if (!LN()) return null;
+    const b = document.createElement("button");
+    b.className = "ghost g-remind";
+    b.textContent = `⏰ Remind me to re-check in ${days} day${days === 1 ? "" : "s"}`;
+    b.onclick = async () => {
+      b.disabled = true;
+      await remind(p, days);
+      b.textContent = "⏰ Reminder set";
+    };
+    return b;
+  }
+  if (LN()) LN().addListener("localNotificationActionPerformed", (a) => {
+    const id = a && a.notification && a.notification.extra && a.notification.extra.plantId;
+    if (id) openPlant(id);
+  });
+
   async function fileCheckup(entry, fullPhoto) {
     const d = entry.result || {};
     const typed = norm(entry.ask && entry.ask.plant_name);
@@ -119,7 +161,8 @@
       padding: 10px 12px; margin: 0 0 12px; }
     .g-last img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; }
     .g-last small { display: block; color: #a0647f; }
-    .g-remove { margin-top: 18px; width: 100%; }`;
+    .g-remove { margin-top: 18px; width: 100%; }
+    .g-remind { width: 100%; margin: 0 0 12px; }`;
   document.head.appendChild(style);
 
   const main = document.querySelector("main");
@@ -206,6 +249,9 @@
         show("s-result");
       };
     plantScreen.querySelector("#gRecheck").onclick = () => recheck(p, latest);
+    const days = (latest && latest.result && Number(latest.result.recheck_in_days)) || 3;
+    const rb = remindButton(p, days);
+    if (rb) plantScreen.querySelector("#gRecheck").after(rb);
     const rm = plantScreen.querySelector("#gRemove");
     rm.onclick = async () => {
       if (!rm.dataset.armed) {
@@ -237,6 +283,8 @@
   window.renderResult = function (entry, fullPhoto) {
     base(entry, fullPhoto);
     saved.className = "g-saved";
+    const staleRemind = document.querySelector(".g-saved + .g-remind");
+    if (staleRemind) staleRemind.remove();
     // A fresh diagnosis comes with the full photo and a timestamp from just now; reopening an old one doesn't.
     const fresh = fullPhoto && entry && entry.at && Date.now() - entry.at < 60000 && !entry._filed;
     if (!fresh) return;
@@ -247,6 +295,10 @@
         saved.innerHTML = `🪴 <span>Saved to My plants: <b>${safe(p.name)}</b> · ${p.count} checkup${p.count > 1 ? "s" : ""}</span>`;
         saved.className = "g-saved on";
         saved.onclick = () => openPlant(p.id);
+        const old = document.querySelector(".g-saved + .g-remind");
+        if (old) old.remove();
+        const rb = remindButton(p, Number(entry.result && entry.result.recheck_in_days) || 3);
+        if (rb) saved.after(rb);
         await refreshBtn();
       })
       .catch(() => {});

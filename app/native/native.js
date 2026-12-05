@@ -9,3 +9,6 @@
     return f(input, init);
   };
 })();
+// Native plugins the web app uses when it finds them (web/garden.js: re-check reminders).
+if (window.Capacitor && window.Capacitor.registerPlugin && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+  window.Capacitor.registerPlugin("LocalNotifications");
