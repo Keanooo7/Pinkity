@@ -1,0 +1,5 @@
+node_modules
+dist
+.env
+build
+ios/App/App/public
