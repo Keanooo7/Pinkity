@@ -111,7 +111,7 @@ export async function diagnose(body: any) {
     "You are a practical plant doctor for home growers. Use the photo, the owner's question and the growing context. " +
     "Reply with JSON only, exactly: " +
     '{"plant":"","status":"in_the_pink|needs_care|critical","summary":"","checks":[{"cause":"","confidence":"high|medium|low","signs_seen":"","how_to_check":""}],' +
-    '"do_today":[""],"see_expert_if":"","marks":[{"x":0.0,"y":0.0,"label":""}],"confidence":0.0}. ' +
+    '"do_today":[""],"see_expert_if":"","marks":[{"x":0.0,"y":0.0,"label":""}],"plan":[{"day":1,"step":""}],"recheck_in_days":7,"confidence":0.0}. ' +
     "Rank 1–4 likely causes by what is visible in the photo combined with the context: a plant in full sun on a hot day points to heat " +
     "stress before disease; an indoor shade plant points to low light before nutrients. For each cause give one concrete check the " +
     "owner can do in under a minute. do_today: 1–3 specific actions doable today. status in_the_pink means healthy. summary is one " +
@@ -119,7 +119,11 @@ export async function diagnose(body: any) {
     "closer photo of the leaves including the undersides, and use low confidence. Never claim certainty you don't have. Don't " +
     "recommend pesticides as a first step. confidence is 0–1 overall. marks: 0–3 points on the photo where you see the trouble " +
     "(a yellow leaf, a spot, pests): x and y are the centre as fractions of the image width and height (0,0 = top left), label is " +
-    "2–4 words. Only mark what is clearly visible; use [] for a healthy plant.";
+    "2–4 words. Only mark what is clearly visible; use [] for a healthy plant. " +
+    "plan: a 2–5 step recovery timeline over the next 2–3 weeks, each step one short sentence for a specific day (day 1 = today). " +
+    "Time it to the cause: for pests follow the egg cycle (e.g. day 1 treat, day 5–7 second treatment for hatchlings, day 14 check " +
+    "and end isolation); for watering problems, when to water again and when new growth should look right. recheck_in_days: when to " +
+    "take a new photo to see if it's working (2–14). A healthy plant gets a short maintenance plan.";
   const prompt =
     (plantName
       ? `The owner says this is their ${plantName}.`
@@ -129,7 +133,7 @@ export async function diagnose(body: any) {
   const raw = await chatJSON(process.env.DIAGNOSE_MODEL ?? "openai/gpt-5.4-mini", system, [
     { type: "text", text: prompt },
     { type: "image_url", image_url: { url: `data:${mime};base64,${image}` } },
-  ], 1500);
+  ], 1900);
 
   const checks = arr(raw.checks)
     .filter((c: any) => c?.cause)
@@ -156,6 +160,12 @@ export async function diagnose(body: any) {
       .filter((m: any) => Number.isFinite(Number(m?.x)) && Number.isFinite(Number(m?.y)))
       .slice(0, 3)
       .map((m: any) => ({ x: clamp01(Number(m.x)), y: clamp01(Number(m.y)), label: str(m.label).slice(0, 40) })),
+    plan: arr(raw.plan)
+      .map((p: any) => ({ day: Math.round(Number(p?.day)), step: str(p?.step).slice(0, 160) }))
+      .filter((p) => Number.isFinite(p.day) && p.day >= 1 && p.day <= 60 && p.step)
+      .sort((a, b) => a.day - b.day)
+      .slice(0, 5),
+    recheck_in_days: Math.min(14, Math.max(2, Math.round(Number(raw.recheck_in_days)) || 7)),
     context,
   };
 }

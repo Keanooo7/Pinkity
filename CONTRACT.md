@@ -58,11 +58,11 @@ All are JSON over HTTP from `app/` to `server/`. Base URL: `http://<alistair's M
 }
 ```
 
-### plant.diagnose@4: app → server
+### plant.diagnose@5: app → server
 
 - **Call:** `POST /api/diagnose`
 - **Input:** `{image_base64, image_mime: "image/jpeg"|"image/png", plant_name?, question?, zip?, spot?: {kind: "windowsill"|"balcony"|"backyard"|"indoor", sun: "full"|"partial"|"shade", notes?}}`. Keep the JPEG under 4 MB (resize to about 1024 px). With `zip`, the server adds the hardiness zone and today's weather.
-- **Output:** `{plant, status: "in_the_pink"|"needs_care"|"critical", summary, causes: [string], fixes: [string], confidence: 0..1, checks: [{cause, confidence: "high"|"medium"|"low", how_to_check}] (1–4, ranked), do_today: [string] (1–3), see_expert_if, marks: [{x, y, label}] (0–3; x, y are 0..1 fractions of the photo, top left = 0,0), context: {zone?, weather?}}`. @4 added `marks` (additive).
+- **Output:** `{plant, status: "in_the_pink"|"needs_care"|"critical", summary, causes: [string], fixes: [string], confidence: 0..1, checks: [{cause, confidence: "high"|"medium"|"low", how_to_check}] (1–4, ranked), do_today: [string] (1–3), see_expert_if, marks: [{x, y, label}] (0–3; x, y are 0..1 fractions of the photo, top left = 0,0), context: {zone?, weather?}}`. @4 added `marks` (additive). @5 added `plan: [{day, step}]` (0–5, day 1 = today, sorted; pests timed to the egg cycle) and `recheck_in_days` (2–14) (additive).
 - **Changed from @2:** `plant_name` is optional (without it the model identifies the plant and returns its name in `plant`), and `spot.notes` (from spot.scan@1) is new. Both are additive: @2 requests still work unchanged.
 - **Check:** `npm --prefix server test -- diagnose`
 

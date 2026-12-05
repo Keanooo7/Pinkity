@@ -321,6 +321,13 @@ function renderResult(entry, fullPhoto) {
     .join("");
   const todo = d.do_today?.length ? d.do_today : d.fixes || [];
   $("doToday").innerHTML = todo.map((t) => `<label class="todo"><input type="checkbox"><span>${esc(t)}</span></label>`).join("");
+  // recovery plan (diagnose@5)
+  const plan = Array.isArray(d.plan) ? d.plan : [];
+  $("planWrap").hidden = !plan.length;
+  $("recheck").textContent = d.recheck_in_days ? `📸 re-check in ${d.recheck_in_days} days` : "";
+  $("plan").innerHTML = plan
+    .map((p) => `<li class="${p.day === 1 ? "today" : ""}"><span class="day">${p.day === 1 ? "Today" : `Day ${p.day}`}</span><span class="step">${esc(p.step)}</span></li>`)
+    .join("");
   $("expert").hidden = !d.see_expert_if;
   $("expert").innerHTML = `<b>🧑‍🌾 See an expert if</b>${esc(d.see_expert_if)}`;
 }
