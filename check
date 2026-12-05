@@ -1,0 +1,5 @@
+#!/bin/sh
+# Must pass on main at all times (CONTRACT.md "Check").
+set -e
+cd "$(dirname "$0")"
+npm --prefix server test
