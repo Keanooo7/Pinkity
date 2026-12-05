@@ -309,3 +309,6 @@ h3 small { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .
 .health-axis { display: flex; justify-content: space-between; margin-top: 4px; }
 .health-axis span { font-size: 11px; color: #a0647f; text-align: center; }
 .health-axis b { display: block; font-size: 12px; color: var(--pink-900); }
+/* How to repot: a plain button in the list (no dropdown) */
+.more-list .repot { margin: 0; }
+.more-list .repot-btn { display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 18px; padding: 14px 16px; background: rgba(255, 255, 255, .6); border: 1.5px solid var(--pink-200); color: var(--pink-900); font-size: 16px; }
