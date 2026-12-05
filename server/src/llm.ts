@@ -2,7 +2,7 @@
 
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
-export async function chatJSON(model: string, system: string, user: string | Part[]): Promise<any> {
+export async function chatJSON(model: string, system: string, user: string | Part[], maxTokens = 2000): Promise<any> {
   const key = process.env.TRUSTEDROUTER_API_KEY;
   if (!key) throw new HttpError(503, "TRUSTEDROUTER_API_KEY is not set; use ?demo=1 or add it to server/.env");
   const base = process.env.TRUSTEDROUTER_BASE_URL ?? "https://api.trustedrouter.com/v1";
@@ -11,6 +11,8 @@ export async function chatJSON(model: string, system: string, user: string | Par
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       model,
+      // Caps the upfront credit hold TrustedRouter reserves per request (HTTP 402 when credits run low).
+      max_tokens: maxTokens,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },

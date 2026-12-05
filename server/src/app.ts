@@ -65,14 +65,18 @@ export async function plan(body: any) {
     "One placement per plantable cell, using that cell's exact x and y. Pick plants that suit the cell's sun " +
     "(full = 6+ h, partial = about 2–6 h, shade = indirect only), the USDA zone, the current month and the space " +
     "(container-friendly for windowsills and balconies). Put companions next to each other. Repeats are fine. " +
-    "`why` is under 12 words. 2–4 companions, 2–4 plants to avoid in this zone, and one pink-flowering pink_pick that suits the space.";
+    "Plant names in Title Case. Each placement's `why` (under 12 words) must fit that cell's sun level, zone and month. " +
+    "companions: 2–4 pairs where BOTH plants appear in your placements and sit in adjacent cells. " +
+    "avoid: 2–4 plants a gardener here might be tempted by but that genuinely fail in this zone, this sun or this space " +
+    "(for example, need a winter chill this zone lacks, or are too big for a container). Never list a plant that does well " +
+    "here this season; check before you list it. pink_pick: one pink-flowering plant that suits this space, zone and season.";
   const user = JSON.stringify({
     zone: z,
     month: new Date().toLocaleString("en-US", { month: "long" }),
     space: { kind: space.kind, cols: space.cols, rows: space.rows },
     plantable_cells: plantable.map(({ x, y, sun }) => ({ x, y, sun })),
   });
-  const raw = await chatJSON(process.env.PLAN_MODEL ?? "openai/gpt-5.4-mini", system, user);
+  const raw = await chatJSON(process.env.PLAN_MODEL ?? "google/gemini-3.5-flash-lite", system, user, 3000);
 
   // Hold the model to the contract: exactly one placement per plantable cell.
   const byCell = new Map<string, any>();
@@ -83,12 +87,14 @@ export async function plan(body: any) {
       ? { x, y, plant: str(p.plant), emoji: str(p.emoji) || "🌱", why: str(p.why) }
       : { x, y, ...fallbackFor(sun!) };
   });
+  const placed = new Set(placements.map((p) => p.plant.toLowerCase()));
   const result: Plan = {
     plan_id: `pl_${randomBytes(3).toString("hex")}`,
     zone: z,
     placements,
     companions: arr(raw.companions)
-      .filter((c: any) => Array.isArray(c?.plants) && c.plants.length >= 2)
+      // Drop pairs naming a plant that isn't in this garden.
+      .filter((c: any) => Array.isArray(c?.plants) && c.plants.length >= 2 && c.plants.slice(0, 2).every((p: unknown) => placed.has(str(p).toLowerCase())))
       .map((c: any) => ({ plants: c.plants.slice(0, 2).map(str), why: str(c.why) })),
     avoid: arr(raw.avoid).filter((a: any) => a?.plant).map((a: any) => ({ plant: str(a.plant), why: str(a.why) })),
     pink_pick: raw.pink_pick?.plant
@@ -123,7 +129,7 @@ export async function diagnose(body: any) {
   const raw = await chatJSON(process.env.DIAGNOSE_MODEL ?? "openai/gpt-5.4-mini", system, [
     { type: "text", text: `The owner says this is their ${plantName}. ${context}` },
     { type: "image_url", image_url: { url: `data:${mime};base64,${image}` } },
-  ]);
+  ], 1200);
   const confidence = Number(raw.confidence);
   return {
     plant: str(raw.plant) || plantName,
