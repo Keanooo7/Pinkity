@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>In the Pink</string>
+	<string>Pink Thumb</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,9 +30,9 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>In the Pink uses the camera to photograph a plant so it can tell you what is wrong with it.</string>
+	<string>Pink Thumb uses the camera to photograph a plant so it can tell you what is wrong with it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>In the Pink opens a plant photo you choose so it can tell you what is wrong with it.</string>
+	<string>Pink Thumb opens a plant photo you choose so it can tell you what is wrong with it.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

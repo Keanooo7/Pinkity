@@ -63,7 +63,7 @@
     if (!ln) return;
     try {
       const perm = await ln.requestPermissions();
-      if (perm && perm.display && perm.display !== "granted") return tell("Turn on notifications for In the Pink in Settings to get reminders");
+      if (perm && perm.display && perm.display !== "granted") return tell("Turn on notifications for Pink Thumb in Settings to get reminders");
       const at = new Date(Date.now() + (isDemo() ? 10_000 : days * 86_400_000));
       await ln.schedule({
         notifications: [{
