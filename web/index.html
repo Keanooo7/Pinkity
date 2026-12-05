@@ -120,6 +120,9 @@
       <div class="marked" id="marked" hidden><img id="markedImg" alt="Your plant with the problem areas circled"><div id="markPins"></div></div>
       <div class="ctx" id="ctx"></div>
 
+      <h3>Do today</h3>
+      <div class="card" id="doToday"></div>
+
       <div class="card preview" id="previewCard">
         <button class="preview-btn" id="previewBtn">✨ See it back in the pink</button>
         <div class="preview-pair" id="previewPair" hidden>
@@ -129,27 +132,33 @@
         <small class="preview-note" id="previewNote">Imagined from your photo with Runware</small>
       </div>
 
-      <h3>Likely causes <small>most likely first</small></h3>
-      <div id="checks"></div>
-
-      <h3>Do today</h3>
-      <div class="card" id="doToday"></div>
-
-      <div id="planWrap" hidden>
-        <h3>Recovery plan <small id="recheck"></small></h3>
-        <ol class="card timeline" id="plan"></ol>
+      <div class="more-list">
+        <details class="more" id="moreWhy">
+          <summary><span class="more-ico">🔍</span><span class="more-t">Why it happened<small id="whySub"></small></span><span class="chev">⌄</span></summary>
+          <div class="more-body"><div id="checks"></div></div>
+        </details>
+        <details class="more" id="planWrap" hidden>
+          <summary><span class="more-ico">🗓️</span><span class="more-t">Recovery plan<small id="recheck"></small></span><span class="chev">⌄</span></summary>
+          <div class="more-body"><ol class="card timeline" id="plan"></ol></div>
+        </details>
+        <details class="more" id="moreRepot">
+          <summary><span class="more-ico">🪴</span><span class="more-t">How to repot<small>step by step + expert guides</small></span><span class="chev">⌄</span></summary>
+          <div class="more-body">
+            <div class="repot" id="repot">
+              <button class="repot-btn" id="repotBtn">🪴 How to repot your plant</button>
+              <div class="xsrc" id="repotList" hidden></div>
+            </div>
+          </div>
+        </details>
+        <details class="more" id="moreExpert" hidden>
+          <summary><span class="more-ico">🧑‍🌾</span><span class="more-t">When to call an expert</span><span class="chev">⌄</span></summary>
+          <div class="more-body"><div class="card expert" id="expert"></div></div>
+        </details>
       </div>
-
-      <div class="repot" id="repot">
-        <button class="repot-btn" id="repotBtn">🪴 How to repot your plant</button>
-        <div class="xsrc" id="repotList" hidden></div>
-      </div>
-
-      <div class="card expert" id="expert"></div>
 
       <div class="row">
         <button class="ghost" id="share">↗ Share</button>
-        <button class="ghost" id="edit">✎ Edit question</button>
+        <button class="ghost" id="edit" hidden>✎ Edit question</button>
       </div>
       <div class="bar-spacer"></div>
     </section>

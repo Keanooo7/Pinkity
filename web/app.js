@@ -321,10 +321,15 @@ function renderResult(entry, fullPhoto) {
     .join("");
   const todo = d.do_today?.length ? d.do_today : d.fixes || [];
   $("doToday").innerHTML = todo.map((t) => `<label class="todo"><input type="checkbox"><span>${esc(t)}</span></label>`).join("");
+  // collapsible rows: subtitles + start closed on every new result
+  const top = checks[0];
+  $("whySub").textContent = top ? `Most likely: ${cap(top.cause)}${checks.length > 1 ? ` + ${checks.length - 1} more` : ""}` : "";
+  for (const el of document.querySelectorAll("#s-result details.more")) el.open = false;
+
   // recovery plan (diagnose@5)
   const plan = Array.isArray(d.plan) ? d.plan : [];
   $("planWrap").hidden = !plan.length;
-  $("recheck").textContent = d.recheck_in_days ? `📸 re-check in ${d.recheck_in_days} days` : "";
+  $("recheck").textContent = plan.length ? `${plan.length} steps${d.recheck_in_days ? ` · re-check in ${d.recheck_in_days} days` : ""}` : "";
   $("plan").innerHTML = plan
     .map((p) => `<li class="${p.day === 1 ? "today" : ""}"><span class="day">${p.day === 1 ? "Today" : `Day ${p.day}`}</span><span class="step">${esc(p.step)}</span></li>`)
     .join("");
@@ -548,3 +553,14 @@ new MutationObserver(renderManualSummary).observe($("details"), { subtree: true,
 for (const id of ["plantName", "zip", "question"]) $(id).addEventListener("change", renderManualSummary);
 setInterval(renderManualSummary, 1500);
 renderManualSummary();
+
+// Brendan's extras box (talk + sources) attaches after #expert; lift it next to the preview so the voice stays one tap away.
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.querySelector("#s-result .xtra");
+  if (box) $("previewCard").after(box);
+});
+// Fold Brendan's "What the experts say" list to its header; tap to open (delegated, so re-renders keep working).
+document.addEventListener("click", (e) => {
+  const h = e.target.closest?.("#s-result .xtra .xsrc .xh");
+  if (h) h.parentElement.classList.toggle("open");
+});
