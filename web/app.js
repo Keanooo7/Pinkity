@@ -298,7 +298,7 @@ function renderResult(entry, fullPhoto) {
   $("markedImg").src = $("resultPhoto").src;
   $("markPins").innerHTML = marks
     .map(
-      (m, i) => `<div class="pin ${m.x > 0.6 ? "left" : ""}" style="left:${(m.x * 100).toFixed(1)}%;top:${(m.y * 100).toFixed(1)}%;animation-delay:${0.4 + i * 0.35}s">
+      (m, i) => `<div class="pin ${m.x > 0.6 ? "left" : ""} ${marks.slice(0, i).some((o) => Math.hypot(o.x - m.x, o.y - m.y) < 0.2) ? "nolabel" : ""}" style="left:${(m.x * 100).toFixed(1)}%;top:${(m.y * 100).toFixed(1)}%;animation-delay:${0.4 + i * 0.35}s">
         <span class="ring-pulse"></span><span class="pin-label">${esc(cap(m.label || "Here"))}</span></div>`,
     )
     .join("");

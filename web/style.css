@@ -237,3 +237,4 @@ h3 small { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .
 .preview-pair img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; border: 3px solid #fff; box-shadow: 0 6px 16px rgba(194, 24, 91, .18); display: block; }
 .preview-pair figcaption { margin-top: 6px; font-weight: 800; font-size: 13px; color: var(--pink-700); }
 .preview-note { display: block; margin-top: 10px; color: var(--pink-900); opacity: .7; font-size: 12px; }
+.pin.nolabel .pin-label { display: none; }
