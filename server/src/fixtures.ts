@@ -28,5 +28,9 @@ export const demoDiagnosis = {
   ],
   do_today: ["Skip watering until the top 2 cm is dry", "Empty the saucer", "Pinch off the yellow leaves"],
   see_expert_if: "New growth also yellows or the stems turn black and soft at the soil line.",
+  marks: [
+    { x: 0.32, y: 0.62, label: "Yellow lower leaf" },
+    { x: 0.66, y: 0.7, label: "Wet, dark soil" },
+  ],
   context: { zone: "10a", weather: "Today 61°F / 47°F, partly cloudy" },
 };

@@ -71,6 +71,8 @@ async function weatherAt(lat: unknown, lon: unknown): Promise<string | undefined
 }
 
 // plant.diagnose@2
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
 export async function diagnose(body: any) {
   const plantName = str(body?.plant_name).trim();
   const image = str(body?.image_base64).replace(/^data:[^,]*,/, "");
@@ -99,13 +101,15 @@ export async function diagnose(body: any) {
     "You are a practical plant doctor for home growers. Use the photo, the owner's question and the growing context. " +
     "Reply with JSON only, exactly: " +
     '{"plant":"","status":"in_the_pink|needs_care|critical","summary":"","checks":[{"cause":"","confidence":"high|medium|low","signs_seen":"","how_to_check":""}],' +
-    '"do_today":[""],"see_expert_if":"","confidence":0.0}. ' +
+    '"do_today":[""],"see_expert_if":"","marks":[{"x":0.0,"y":0.0,"label":""}],"confidence":0.0}. ' +
     "Rank 1–4 likely causes by what is visible in the photo combined with the context: a plant in full sun on a hot day points to heat " +
     "stress before disease; an indoor shade plant points to low light before nutrients. For each cause give one concrete check the " +
     "owner can do in under a minute. do_today: 1–3 specific actions doable today. status in_the_pink means healthy. summary is one " +
     "sentence that answers the owner's question directly. If the photo is unclear or not a plant, say so in the summary, ask for a " +
     "closer photo of the leaves including the undersides, and use low confidence. Never claim certainty you don't have. Don't " +
-    "recommend pesticides as a first step. confidence is 0–1 overall.";
+    "recommend pesticides as a first step. confidence is 0–1 overall. marks: 0–3 points on the photo where you see the trouble " +
+    "(a yellow leaf, a spot, pests): x and y are the centre as fractions of the image width and height (0,0 = top left), label is " +
+    "2–4 words. Only mark what is clearly visible; use [] for a healthy plant.";
   const prompt =
     (plantName
       ? `The owner says this is their ${plantName}.`
@@ -138,6 +142,10 @@ export async function diagnose(body: any) {
     checks,
     do_today: doToday,
     see_expert_if: str(raw.see_expert_if),
+    marks: arr(raw.marks)
+      .filter((m: any) => Number.isFinite(Number(m?.x)) && Number.isFinite(Number(m?.y)))
+      .slice(0, 3)
+      .map((m: any) => ({ x: clamp01(Number(m.x)), y: clamp01(Number(m.y)), label: str(m.label).slice(0, 40) })),
     context,
   };
 }

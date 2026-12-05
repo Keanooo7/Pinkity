@@ -213,3 +213,15 @@ h3 small { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .
 .facing-label b { color: var(--pink-500); }
 .compass .chip { min-width: 46px; text-align: center; }
 .sunline { margin-top: 4px; font-weight: 800; color: var(--pink-700); font-size: 13px; }
+
+/* problem marks (diagnose@4) */
+.marked { position: relative; margin: 4px 0 14px; border-radius: 22px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 8px 24px rgba(194, 24, 91, .18); line-height: 0; }
+.marked img { width: 100%; height: auto; display: block; }
+.pin { position: absolute; width: 0; height: 0; opacity: 0; animation: pin-in .5s cubic-bezier(.2, 1.6, .4, 1) forwards; line-height: 1.2; }
+.ring-pulse { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 3px var(--pink-500), 0 0 18px rgba(255, 79, 154, .8); }
+.ring-pulse::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--pink-400); animation: pulse 1.8s ease-out infinite; }
+.pin-label { position: absolute; left: 30px; top: -14px; white-space: nowrap; background: var(--pink-700); color: #fff; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
+.pin.left .pin-label { left: auto; right: 30px; }
+@keyframes pin-in { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(1.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pin { animation: none; opacity: 1; } .ring-pulse::after { animation: none; } }

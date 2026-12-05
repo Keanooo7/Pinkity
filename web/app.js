@@ -291,6 +291,17 @@ function renderResult(entry, fullPhoto) {
   $("ringPct").innerHTML = `${pct}%<small>sure</small>`;
   $("summary").textContent = d.summary;
 
+  // marks (diagnose@4): circle where the doctor sees the trouble, on the uncropped photo.
+  const marks = Array.isArray(d.marks) ? d.marks : [];
+  $("marked").hidden = !marks.length;
+  $("markedImg").src = $("resultPhoto").src;
+  $("markPins").innerHTML = marks
+    .map(
+      (m, i) => `<div class="pin ${m.x > 0.6 ? "left" : ""}" style="left:${(m.x * 100).toFixed(1)}%;top:${(m.y * 100).toFixed(1)}%;animation-delay:${0.4 + i * 0.35}s">
+        <span class="ring-pulse"></span><span class="pin-label">${esc(cap(m.label || "Here"))}</span></div>`,
+    )
+    .join("");
+
   const ctx = [];
   if (d.context?.zone) ctx.push(`📍 Zone ${d.context.zone}`);
   if (d.context?.weather) ctx.push(`🌤️ ${d.context.weather.replace(/^Today /, "")}`);
