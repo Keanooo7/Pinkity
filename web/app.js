@@ -525,3 +525,26 @@ renderDemo();
 renderHistoryButton();
 updateButton();
 show("s-ask");
+
+// ---------- manual-entry dropdown: a one-line summary of what's set, so it can stay closed ----------
+const KIND_NAME = { windowsill: "Window", balcony: "Balcony", backyard: "Yard", indoor: "Indoors" };
+const SUN_NAME = { full: "Full sun", partial: "Partial sun", shade: "Shade" };
+function renderManualSummary() {
+  const bits = [];
+  const plant = $("plantName").value.trim();
+  if (plant) bits.push(cap(plant));
+  bits.push(KIND_NAME[state.kind] || state.kind, SUN_NAME[state.sun] || state.sun);
+  const zip = $("zip").value.trim();
+  if (zip) bits.push(zip);
+  if ($("question").value.trim()) bits.push("❓");
+  $("manualSummary").textContent = bits.filter(Boolean).join(" · ");
+}
+for (const id of ["details"]) {
+  $(id).addEventListener("input", () => setTimeout(renderManualSummary));
+  $(id).addEventListener("click", () => setTimeout(renderManualSummary));
+}
+// The spot scan and My plants' re-check fill these fields from outside the dropdown.
+new MutationObserver(renderManualSummary).observe($("details"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+for (const id of ["plantName", "zip", "question"]) $(id).addEventListener("change", renderManualSummary);
+setInterval(renderManualSummary, 1500);
+renderManualSummary();

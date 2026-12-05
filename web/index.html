@@ -26,8 +26,9 @@
     <!-- Ask -->
     <section class="screen" id="s-ask">
       <h1>What's wrong<br>with my plant?</h1>
-      <p class="lede">Snap it, ask, and get what to check and what to do today, for your plant's exact spot and weather.</p>
+      <p class="lede">Two photos tell us everything: the leaves, and where it lives. We work out the plant, the light, your zone and today's weather.</p>
 
+      <div class="step-h"><span class="step-n">1</span>Photo of the leaves</div>
       <div class="photo-card" id="photoCard">
         <img id="preview" alt="Your plant" hidden>
         <div class="photo-empty" id="photoEmpty">
@@ -40,7 +41,21 @@
         </div>
       </div>
 
-      <div class="details" id="details">
+      <div class="step-h"><span class="step-n">2</span>Scan its spot <small>recommended</small></div>
+      <div class="spot-scan" id="spotScan">
+        <label class="scan-btn"><input type="file" id="spotPhoto" accept="image/*" capture="environment" hidden>
+          <span class="scan-ico">🔭</span>
+          <span><b>Scan its spot</b><small>Point at the window or sky the light comes from and snap. We use the photo, your compass direction and today's sun path.</small></span>
+        </label>
+        <div class="facing">
+          <span class="facing-label">🧭 Light comes from <b id="facingLive"></b></span>
+        </div>
+        <div class="spot-result" id="spotResult" hidden></div>
+      </div>
+
+      <details class="manual details" id="details">
+        <summary><span class="manual-t">✏️ Enter details manually</span><span class="manual-s" id="manualSummary"></span><span class="chev">⌄</span></summary>
+        <div class="manual-body">
         <label class="field">
           <span>What plant is it? <small>(optional: we'll identify it)</small></span>
           <input id="plantName" placeholder="Not sure? Leave it blank" autocomplete="off" autocapitalize="words" list="plantList" enterkeyhint="next">
@@ -62,21 +77,12 @@
           <button class="chip">Why is it drooping?</button>
         </div>
 
-        <div class="spot-scan" id="spotScan">
-          <label class="scan-btn"><input type="file" id="spotPhoto" accept="image/*" capture="environment" hidden>
-            <span class="scan-ico">🔭</span>
-            <span><b>Scan its spot</b><small>Point at the window or sky the light comes from and snap. We use the photo, your compass direction and today's sun path.</small></span>
-          </label>
-          <div class="facing">
-            <span class="facing-label">🧭 Light comes from <b id="facingLive"></b></span>
-            <div class="chips scroll compass" id="compass">
-              <button class="chip" data-h="0">N</button><button class="chip" data-h="45">NE</button>
-              <button class="chip" data-h="90">E</button><button class="chip" data-h="135">SE</button>
-              <button class="chip" data-h="180">S</button><button class="chip" data-h="225">SW</button>
-              <button class="chip" data-h="270">W</button><button class="chip" data-h="315">NW</button>
-            </div>
-          </div>
-          <div class="spot-result" id="spotResult" hidden></div>
+        <h3>Which way does the light come from?</h3>
+        <div class="chips scroll compass" id="compass">
+          <button class="chip" data-h="0">N</button><button class="chip" data-h="45">NE</button>
+          <button class="chip" data-h="90">E</button><button class="chip" data-h="135">SE</button>
+          <button class="chip" data-h="180">S</button><button class="chip" data-h="225">SW</button>
+          <button class="chip" data-h="270">W</button><button class="chip" data-h="315">NW</button>
         </div>
         <h3>Where does it live?</h3>
         <div class="seg" id="kinds">
@@ -95,7 +101,8 @@
           <span>Zip code <small>(adds your zone and today's weather)</small></span>
           <input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="94401" autocomplete="postal-code" enterkeyhint="done">
         </label>
-      </div>
+        </div>
+      </details>
       <div class="bar-spacer"></div>
     </section>
 
