@@ -67,10 +67,12 @@ async function drawSteps(plant: string, steps: { n: number; picture: string; tit
     taskType: "imageInference",
     taskUUID: crypto.randomUUID(),
     model: process.env.RUNWARE_MODEL ?? "runware:100@1",
+    // FLUX Schnell ignores negativePrompt (guidance-distilled, per Runware's docs), so keep every word that invites
+    // lettering ("manual", "booklet", "step", a caption-like sentence) out of the prompt instead.
     positivePrompt:
-      `Step-by-step instruction manual illustration in the style of a LEGO building booklet: clean flat vector, simple bold shapes, ` +
-      `thick dark outlines, isometric view, plain white background, soft pink and green accents, one clear action. ` +
-      `Repotting a ${plant}: ${s.picture || s.title}. No text, no letters, no numbers.`,
+      `Wordless flat vector icon-style illustration, single scene, isometric view, simple bold toy-like shapes, thick dark outlines, ` +
+      `plain white background, soft pink and green colors, a pair of simple cartoon hands. ` +
+      `${s.picture || s.title}, with a small ${plant} plant. Clean blank background, unlabeled objects.`,
     width: 768,
     height: 768,
     numberResults: 1,
