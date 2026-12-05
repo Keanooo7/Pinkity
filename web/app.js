@@ -291,6 +291,7 @@ function renderResult(entry, fullPhoto) {
   $("ringPct").innerHTML = `${pct}%<small>sure</small>`;
   $("summary").textContent = d.summary;
   resetPreview(fullPhoto || entry.thumb);
+  resetRepot(d.plant);
 
   // marks (diagnose@4): circle where the doctor sees the trouble, on the uncropped photo.
   const marks = Array.isArray(d.marks) ? d.marks : [];
@@ -407,6 +408,49 @@ $("again").onclick = () => {
   show("s-ask");
 };
 $("edit").onclick = () => show("s-ask");
+
+// ---------- repotting guides (care.sources@1, Context.dev) ----------
+function resetRepot(plant) {
+  const name = cap(plant || "plant").toLowerCase();
+  $("repotBtn").textContent = `🪴 How to repot your ${name}`;
+  $("repotBtn").hidden = false;
+  $("repotBtn").disabled = false;
+  $("repotList").hidden = true;
+  $("repotList").innerHTML = "";
+}
+function openLink(url) {
+  // Inside the iOS app, navigating to an outside site opens Safari; in a browser, a new tab.
+  if (window.Capacitor?.isNativePlatform?.()) location.href = url;
+  else window.open(url, "_blank", "noopener");
+}
+$("repotBtn").onclick = async () => {
+  const plant = state.current?.result?.plant || "";
+  const btn = $("repotBtn");
+  btn.disabled = true;
+  btn.textContent = "🔎 Finding expert repotting guides…";
+  try {
+    const r = await fetch(`/api/sources?plant=${encodeURIComponent(plant)}&q=${encodeURIComponent("how to repot")}` + (state.demo ? "&demo=1" : ""));
+    const j = r.ok ? await r.json() : { sources: [] };
+    const list = (j.sources || []).filter((x) => /^https?:\/\//.test(x.url)).slice(0, 3);
+    if (!list.length) throw new Error("no guides found");
+    $("repotList").innerHTML =
+      `<div class="xh">🪴 Repotting, from the experts</div>` +
+      list
+        .map((x) => {
+          let host = "";
+          try { host = new URL(x.url).hostname.replace(/^www\./, ""); } catch {}
+          return `<a href="${esc(x.url)}" data-url="${esc(x.url)}"><b>${esc(x.title || host)}</b><small>${esc(host)}${x.snippet ? " · " + esc(x.snippet.slice(0, 110)) : ""}</small></a>`;
+        })
+        .join("") +
+      `<small class="repot-note">Found with Context.dev · university extension guides</small>`;
+    for (const a of $("repotList").querySelectorAll("a")) a.onclick = (ev) => (ev.preventDefault(), openLink(a.dataset.url));
+    $("repotList").hidden = false;
+    btn.hidden = true;
+  } catch {
+    btn.disabled = false;
+    btn.textContent = "🪴 Try the repotting guides again";
+  }
+};
 
 // ---------- plant.preview@1: "Back in the pink" (Runware) ----------
 let previewSrc = "";

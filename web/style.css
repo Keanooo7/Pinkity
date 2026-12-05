@@ -238,3 +238,10 @@ h3 small { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .
 .preview-pair figcaption { margin-top: 6px; font-weight: 800; font-size: 13px; color: var(--pink-700); }
 .preview-note { display: block; margin-top: 10px; color: var(--pink-900); opacity: .7; font-size: 12px; }
 .pin.nolabel .pin-label { display: none; }
+
+/* repotting guides (Context.dev) */
+.repot { margin: 14px 0; }
+.repot-btn { width: 100%; border: 2px solid var(--pink-300); background: #fff; color: var(--pink-700); border-radius: 999px; padding: 13px 16px; font: inherit; font-weight: 800; font-size: 16px; }
+.repot-btn:disabled { opacity: .7; }
+.repot .xsrc { animation: pin-in .4s ease-out; }
+.repot-note { display: block; margin-top: 10px; font-size: 11px; color: #a0647f; }

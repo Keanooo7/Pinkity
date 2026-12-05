@@ -38,24 +38,33 @@ export async function speak(body: any): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer());
 }
 
-/** care.sources@1: up to 3 .edu pages about the plant + question. Never fails: any problem gives {sources: []}. */
+/** Pages that are clearly not care guides (spam on hijacked .edu hosts, file dumps). */
+const JUNK = /submission_|coverimage|\.pdf$|[?&](bnb|ref|utm_)|\/\/(stories|old|staging|study|dev|test)\./i;
+/** University extension and horticulture hosts: the trustworthy ones, ranked first. */
+const TRUSTED = /extension|\bext\.|\.ces\.|cahnr|ifas|agrilife|hort|garden|ipm|mastergardener|emgv/i;
+
+/**
+ * care.sources@1: up to 3 .edu pages about the plant + question, via Context.dev web search.
+ * Works keyless (basic search); CONTEXT_DEV_API_KEY is used when set. Never fails: any problem gives {sources: []}.
+ */
 export async function sources(plant: string, q: string) {
   const key = process.env.CONTEXT_DEV_API_KEY;
-  if (!key) return { sources: [] };
+  const query = `${str(plant).slice(0, 60)} ${str(q).slice(0, 120)} extension site:.edu`.trim();
   try {
     const res = await fetch("https://api.context.dev/v1/web/search", {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      body: JSON.stringify({ query: `${str(plant).slice(0, 60)} ${str(q).slice(0, 120)} site:.edu`.trim(), numResults: 3 }),
-      signal: AbortSignal.timeout(5000),
+      headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ query, numResults: 8 }),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return { sources: [] };
     const j: any = await res.json();
-    const list = j?.results ?? j?.data ?? j?.sources ?? [];
+    const list = Array.isArray(j?.results) ? j.results : [];
     return {
-      sources: (Array.isArray(list) ? list : [])
-        .map((r: any) => ({ title: str(r?.title), url: str(r?.url ?? r?.link), snippet: str(r?.snippet ?? r?.description ?? r?.text).slice(0, 240) }))
-        .filter((r) => r.title && /^https?:\/\//.test(r.url))
+      sources: list
+        .map((r: any) => ({ title: str(r?.title).slice(0, 120), url: str(r?.url), snippet: str(r?.description ?? r?.snippet).slice(0, 240) }))
+        .filter((r: any) => r.title && /^https?:\/\//.test(r.url) && !JUNK.test(r.url))
+        .sort((a: any, b: any) => Number(TRUSTED.test(b.url)) - Number(TRUSTED.test(a.url)))
         .slice(0, 3),
     };
   } catch {
