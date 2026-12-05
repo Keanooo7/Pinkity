@@ -84,6 +84,38 @@ All are JSON over HTTP from `app/` to `server/`. Base URL: `http://<alistair's M
 }
 ```
 
+### voice.speak@1: app → server
+
+- **Call:** `POST /api/speak`. The app calls it when you tap "Hear from your plant" on a result.
+- **Input:** `{plant, status, text}`. `text` is what the plant says, written by the app from the result (summary + do_today), at most 600 characters.
+- **Output:** `audio/mpeg` bytes. The server calls OpenAI `POST https://api.openai.com/v1/audio/speech` with `{model: "gpt-4o-mini-tts", voice, input: text, instructions: "Speak in the first person as a <plant> that is <status>: warm, a little dramatic, hopeful"}` and `OPENAI_API_KEY`. Errors: `{"error"}` with 4xx/5xx; the app then hides the button. `?demo=1` may return 204 (the app hides the button).
+- **Check:** <a server test that posts the sample with ?demo=1 and gets 200 audio/mpeg or 204>
+
+```json
+{"plant": "Basil", "status": "needs_care", "text": "Hi, I'm your basil. My lower leaves are yellow because my soil stays wet. Today, please skip watering until the top 2 cm is dry and empty my saucer."}
+```
+
+### care.sources@1: app → server
+
+- **Call:** `GET /api/sources?plant=Basil&q=<the question or top cause>`. The app calls it after a result renders and shows the answers as tappable "Sources" chips.
+- **Output:** `{sources: [{title, url, snippet}]}`, 0–3 items. The server uses Context.dev `POST https://api.context.dev/v1/web/search` (`{query: "<plant> <q> site:.edu", numResults: 3}`, 5 s timeout, `CONTEXT_DEV_API_KEY` if set). Any failure returns `{sources: []}` with 200, so the app shows nothing.
+- **Check:** <a server test that calls ?demo=1 and gets the sample shape>
+
+```json
+{"sources": [{"title": "Basil diseases and disorders", "url": "https://extension.example.edu/basil", "snippet": "Yellowing lower leaves on basil are most often caused by overwatering or poor drainage."}]}
+```
+
+### plant.preview@1: app → server
+
+- **Call:** `POST /api/preview`. The app calls it when you tap "See it back in the pink".
+- **Input:** `{plant, status}`.
+- **Output:** `{image_url}`. The server calls Runware `POST https://api.runware.ai/v1` with a one-task array `[{taskType: "imageInference", taskUUID, model: "runware:400@4", positivePrompt: "thriving healthy <plant> in a pot, soft pink watercolor illustration, pink background", width: 768, height: 1024, numberResults: 1}]` and `RUNWARE_API_KEY`; the URL is `data[0].imageURL`. 15 s timeout; errors `{"error"}` with 4xx/5xx, and the app then says "Preview unavailable".
+- **Check:** <a server test that posts the sample with ?demo=1 and gets an image_url>
+
+```json
+{"image_url": "https://im.runware.ai/image/ws/0.5/ii/example.jpg"}
+```
+
 ## Check
 
 `./check` must pass on `main` at all times. It runs:
