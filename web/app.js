@@ -293,6 +293,8 @@ function renderResult(entry, fullPhoto) {
   resetPreview(fullPhoto || entry.thumb);
   resetRepot(d.plant);
 
+  renderHealth(entry);
+
   // marks (diagnose@4): circle where the doctor sees the trouble, on the uncropped photo.
   const marks = Array.isArray(d.marks) ? d.marks : [];
   $("marked").hidden = !marks.length;
@@ -564,3 +566,47 @@ document.addEventListener("click", (e) => {
   const h = e.target.closest?.("#s-result .xtra .xsrc .xh");
   if (h) h.parentElement.classList.toggle("open");
 });
+
+// ---------- health score over time (diagnose@6) ----------
+const STATUS_SCORE = { in_the_pink: 85, needs_care: 55, critical: 25 };
+const scoreOf = (r) => (Number.isFinite(r?.health_score) ? r.health_score : STATUS_SCORE[r?.status] ?? 55);
+const axisLabel = (t) =>
+  new Date(t).toDateString() === new Date().toDateString()
+    ? new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M/i, (_, x) => x.toLowerCase())
+    : new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+function renderHealth(entry) {
+  const d = entry.result;
+  const score = scoreOf(d);
+  const key = String(d.plant || "").trim().toLowerCase();
+  // This plant's checkups, oldest first (history is newest first and already includes this one).
+  let series = loadHistory()
+    .filter((e) => String(e.result?.plant || "").trim().toLowerCase() === key)
+    .slice(0, 8)
+    .reverse();
+  if (!series.some((e) => e.at === entry.at)) series = [...series, entry].slice(-8);
+  $("health").hidden = false;
+  $("healthNum").textContent = score;
+  $("health").style.setProperty("--hc", score >= 70 ? "#2fa36b" : score >= 40 ? "#e08a1e" : "#d93a4a");
+  const prev = series.length > 1 ? scoreOf(series[series.length - 2].result) : null;
+  $("healthTrend").textContent =
+    prev === null ? "First checkup: re-check to track progress"
+    : score > prev ? `▲ up ${score - prev} since ${ago(series[series.length - 2].at)}`
+    : score < prev ? `▼ down ${prev - score} since ${ago(series[series.length - 2].at)}`
+    : `= same as ${ago(series[series.length - 2].at)}`;
+  const svg = $("healthChart");
+  svg.toggleAttribute("hidden", series.length < 2);
+  $("healthAxis").innerHTML = "";
+  if (series.length < 2) return;
+  const W = 300, H = 90, pad = 8;
+  const pts = series.map((e, i) => [pad + (i * (W - 2 * pad)) / (series.length - 1), H - pad - (scoreOf(e.result) / 100) * (H - 2 * pad)]);
+  const line = pts.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
+  svg.innerHTML =
+    `<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3d8f" stop-opacity=".35"/><stop offset="1" stop-color="#ff3d8f" stop-opacity="0"/></linearGradient></defs>` +
+    [70, 40].map((v) => `<line x1="0" x2="${W}" y1="${H - pad - (v / 100) * (H - 2 * pad)}" y2="${H - pad - (v / 100) * (H - 2 * pad)}" class="hgrid"/>`).join("") +
+    `<polygon points="${pts[0][0]},${H} ${line} ${pts[pts.length - 1][0]},${H}" fill="url(#hg)"/>` +
+    `<polyline points="${line}" class="hline"/>` +
+    pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 3.5}" class="hdot${i === pts.length - 1 ? " now" : ""}"/>`).join("");
+  $("healthAxis").innerHTML = series
+    .map((e, i) => `<span>${i === series.length - 1 ? "now" : esc(axisLabel(e.at))}<b>${scoreOf(e.result)}</b></span>`)
+    .join("");
+}

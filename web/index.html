@@ -117,6 +117,14 @@
         </div>
       </div>
       <p class="answer" id="summary"></p>
+      <div class="card health" id="health" hidden>
+        <div class="health-top">
+          <div class="health-score"><b id="healthNum"></b><span>/100</span></div>
+          <div class="health-meta"><b>Health score</b><small id="healthTrend"></small></div>
+        </div>
+        <svg class="health-chart" id="healthChart" viewBox="0 0 300 90" preserveAspectRatio="none" hidden></svg>
+        <div class="health-axis" id="healthAxis"></div>
+      </div>
       <div class="marked" id="marked" hidden><img id="markedImg" alt="Your plant with the problem areas circled"><div id="markPins"></div></div>
       <div class="ctx" id="ctx"></div>
 

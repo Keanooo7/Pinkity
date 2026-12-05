@@ -35,6 +35,7 @@ export const demoDiagnosis = {
     { day: 14, step: "Feed with half-strength fertiliser if the new leaves look pale." },
   ],
   recheck_in_days: 7,
+  health_score: 58,
   marks: [
     { x: 0.32, y: 0.62, label: "Yellow lower leaf" },
     { x: 0.66, y: 0.7, label: "Wet, dark soil" },

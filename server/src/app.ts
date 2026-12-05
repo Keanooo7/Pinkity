@@ -83,6 +83,13 @@ async function weatherAt(lat: unknown, lon: unknown): Promise<string | undefined
 }
 
 // plant.diagnose@2
+/** 0-100; falls back to the middle of the status band when the model leaves it out. */
+function healthScore(v: unknown, status: unknown) {
+  const n = Math.round(Number(v));
+  if (Number.isFinite(n) && n >= 0 && n <= 100) return n;
+  return status === "in_the_pink" ? 85 : status === "critical" ? 25 : 55;
+}
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 export async function diagnose(body: any) {
@@ -113,7 +120,7 @@ export async function diagnose(body: any) {
     "You are a practical plant doctor for home growers. Use the photo, the owner's question and the growing context. " +
     "Reply with JSON only, exactly: " +
     '{"plant":"","status":"in_the_pink|needs_care|critical","summary":"","checks":[{"cause":"","confidence":"high|medium|low","signs_seen":"","how_to_check":""}],' +
-    '"do_today":[""],"see_expert_if":"","marks":[{"x":0.0,"y":0.0,"label":""}],"plan":[{"day":1,"step":""}],"recheck_in_days":7,"confidence":0.0}. ' +
+    '"do_today":[""],"see_expert_if":"","marks":[{"x":0.0,"y":0.0,"label":""}],"plan":[{"day":1,"step":""}],"recheck_in_days":7,"health_score":0,"confidence":0.0}. ' +
     "Rank 1–4 likely causes by what is visible in the photo combined with the context: a plant in full sun on a hot day points to heat " +
     "stress before disease; an indoor shade plant points to low light before nutrients. For each cause give one concrete check the " +
     "owner can do in under a minute. do_today: 1–3 specific actions doable today. status in_the_pink means healthy. summary is one " +
@@ -125,7 +132,10 @@ export async function diagnose(body: any) {
     "plan: a 2–5 step recovery timeline over the next 2–3 weeks, each step one short sentence for a specific day (day 1 = today). " +
     "Time it to the cause: for pests follow the egg cycle (e.g. day 1 treat, day 5–7 second treatment for hatchlings, day 14 check " +
     "and end isolation); for watering problems, when to water again and when new growth should look right. recheck_in_days: when to " +
-    "take a new photo to see if it's working (2–14). A healthy plant gets a short maintenance plan.";
+    "take a new photo to see if it's working (2–14). A healthy plant gets a short maintenance plan. " +
+    "health_score: an integer 0–100 for how healthy the plant looks right now, judged from the photo: 90–100 thriving, " +
+    "70–89 healthy with minor issues, 40–69 needs care (clear symptoms on part of the plant), 15–39 critical (most of it affected), " +
+    "0–14 dying. Be consistent so the owner can track it over repeated checkups.";
   const prompt =
     (plantName
       ? `The owner says this is their ${plantName}.`
@@ -167,6 +177,7 @@ export async function diagnose(body: any) {
       .filter((p) => Number.isFinite(p.day) && p.day >= 1 && p.day <= 60 && p.step)
       .sort((a, b) => a.day - b.day)
       .slice(0, 5),
+    health_score: healthScore(raw.health_score, raw.status),
     recheck_in_days: Math.min(14, Math.max(2, Math.round(Number(raw.recheck_in_days)) || 7)),
     context,
   };

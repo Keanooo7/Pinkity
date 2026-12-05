@@ -30,7 +30,7 @@ test("zone.lookup@1 rejects a bad zip", async () => {
   assert.ok((await r.json()).error);
 });
 
-test("plant.diagnose@5 demo shape", async () => {
+test("plant.diagnose@6 demo shape", async () => {
   const r = await post("/api/diagnose?demo=1", {});
   assert.equal(r.status, 200);
   const d = await r.json();
@@ -48,6 +48,7 @@ test("plant.diagnose@5 demo shape", async () => {
   assert.ok(Array.isArray(d.marks) && d.marks.length <= 3);
   assert.ok(Array.isArray(d.plan) && d.plan.length <= 5);
   for (const p of d.plan) assert.ok(Number.isInteger(p.day) && p.day >= 1 && typeof p.step === "string");
+  assert.ok(Number.isInteger(d.health_score) && d.health_score >= 0 && d.health_score <= 100);
   assert.ok(d.recheck_in_days >= 2 && d.recheck_in_days <= 14);
   for (const m of d.marks) assert.ok(m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1 && typeof m.label === "string");
   assert.equal(typeof d.context, "object");
@@ -80,7 +81,7 @@ test("spot.scan@1 requires a photo", async () => {
   assert.equal((await post("/api/spot", {})).status, 400);
 });
 
-test("plant.diagnose@5 requires a photo", async () => {
+test("plant.diagnose@6 requires a photo", async () => {
   const r = await post("/api/diagnose", { plant_name: "Basil" });
   assert.equal(r.status, 400);
 });
