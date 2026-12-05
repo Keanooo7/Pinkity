@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "build:ios": "node scripts/copy-web.mjs && cap sync ios"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.0",
