@@ -163,7 +163,40 @@
     .g-last img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; }
     .g-last small { display: block; color: #a0647f; }
     .g-remove { margin-top: 18px; width: 100%; }
-    .g-remind { width: 100%; margin: 0 0 12px; }`;
+    .g-remind { width: 100%; margin: 0 0 12px; }
+    .g-gal { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-radius: 24px; overflow: hidden; margin-top: 6px; }
+    .g-tile { position: relative; border: 0; padding: 0; aspect-ratio: 3 / 4; overflow: hidden; background: rgba(255, 255, 255, .4);
+      font: inherit; color: #fff; text-align: left; cursor: pointer; }
+    .g-tile:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+    .g-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+    .g-tile:active img { transform: scale(1.04); }
+    .g-ov { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 12px 10px; background: linear-gradient(transparent, rgba(40, 10, 42, .74)); }
+    .g-tile b { display: block; font-size: 16px; color: #fff; letter-spacing: -.01em; }
+    .g-tile:first-child b { font-size: 22px; }
+    .g-tile small { display: block; font-size: 12px; color: rgba(255, 255, 255, .9); margin-top: 2px; }
+    .g-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #fff; }
+    .g-dot.in_the_pink { background: #ffbaff; } .g-dot.needs_care { background: #ffb347; } .g-dot.critical { background: #ff5a5a; }
+    .g-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-radius: 18px; overflow: hidden; margin-top: 8px; }
+    .g-shot { position: relative; border: 0; padding: 0; aspect-ratio: 1; overflow: hidden; background: rgba(255, 255, 255, .4); cursor: pointer; }
+    .g-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .g-shot span { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 650; color: #fff; background: rgba(40, 10, 42, .55);
+      padding: 2px 7px; border-radius: 999px; }
+    .g-hero img, #resultPhoto, #marked, .preview-pair img, .rp-art img { cursor: zoom-in; }
+    .gv { position: fixed; inset: 0; z-index: 45; background: rgba(18, 7, 18, .96); display: flex; flex-direction: column; animation: rise .2s ease-out; }
+    .gv-top { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; right: 14px; display: flex; justify-content: space-between;
+      align-items: center; z-index: 2; color: #fff; }
+    .gv-x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .2); color: #fff; font-size: 18px; }
+    .gv-count { font-size: 13px; font-weight: 600; opacity: .8; }
+    .gv-strip { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; min-height: 0; }
+    .gv-strip::-webkit-scrollbar { display: none; }
+    .gv-slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center;
+      padding: calc(env(safe-area-inset-top) + 60px) 10px 8px; }
+    .gv-slide img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 14px; }
+    .gv-cap { padding: 10px 18px calc(env(safe-area-inset-bottom) + 16px); color: #fff; min-height: 90px; }
+    .gv-cap b { display: block; font-size: 17px; }
+    .gv-cap small { display: block; opacity: .8; font-size: 13px; margin-top: 3px; line-height: 1.35; }
+    .gv-open { margin-top: 12px; width: 100%; min-height: 48px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .4);
+      background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-weight: 650; }`;
   document.head.appendChild(style);
 
   const main = document.querySelector("main");
@@ -202,27 +235,74 @@
   const photoCard = document.getElementById("photoCard");
   if (photoCard) photoCard.before(last);
 
+  // ---------- full-screen photo viewer: swipe between photos; "Open full checkup" when there is one ----------
+  const viewer = document.createElement("div");
+  viewer.className = "gv";
+  viewer.hidden = true;
+  viewer.innerHTML = `<div class="gv-top"><span class="gv-count"></span><button class="gv-x" aria-label="Close">✕</button></div>
+    <div class="gv-strip"></div><div class="gv-cap"><b></b><small></small><button class="gv-open">Open full checkup</button></div>`;
+  document.body.appendChild(viewer);
+  const strip = viewer.querySelector(".gv-strip");
+  let slidesNow = [];
+  function caption(i) {
+    const it = slidesNow[i] || {};
+    viewer.querySelector(".gv-count").textContent = slidesNow.length > 1 ? `${i + 1} of ${slidesNow.length}` : "";
+    viewer.querySelector(".gv-cap b").textContent = it.title || "";
+    viewer.querySelector(".gv-cap small").textContent = it.sub || "";
+    const ob = viewer.querySelector(".gv-open");
+    ob.hidden = !it.open;
+    ob.onclick = () => { viewer.hidden = true; it.open(); };
+  }
+  function openViewer(items, start) {
+    slidesNow = items.filter((x) => x && x.src);
+    if (!slidesNow.length) return;
+    strip.innerHTML = slidesNow.map((it) => `<div class="gv-slide"><img src="${safe(it.src)}" alt=""></div>`).join("");
+    viewer.hidden = false;
+    const i = Math.max(0, Math.min(slidesNow.length - 1, start || 0));
+    requestAnimationFrame(() => { strip.scrollLeft = i * strip.clientWidth; });
+    caption(i);
+  }
+  strip.addEventListener("scroll", () => caption(Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))), { passive: true });
+  viewer.querySelector(".gv-x").onclick = () => (viewer.hidden = true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") viewer.hidden = true; });
+  window.openPhotoViewer = openViewer;
+  // Tap a plant photo on the result screen (or the Back-in-the-pink pair, or a repot step) to see it full screen.
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const hit = t.closest("#resultPhoto, #marked, .preview-pair img, .rp-art img");
+    if (!hit) return;
+    const plantName = (document.getElementById("resultPlant") || {}).textContent || "Your plant";
+    if (hit.id === "resultPhoto" || hit.id === "marked") {
+      const marked = document.getElementById("markedImg");
+      const res = document.getElementById("resultPhoto");
+      const src = (marked && marked.getAttribute("src")) || (res && res.getAttribute("src"));
+      return openViewer([{ src, title: plantName }], 0);
+    }
+    const imgs = [...hit.closest(".preview-pair, .rp-steps, body").querySelectorAll(hit.matches(".rp-art img") ? ".rp-art img" : ".preview-pair img")];
+    openViewer(imgs.map((im) => ({ src: im.getAttribute("src"), title: im.alt || plantName })), imgs.indexOf(hit));
+  });
+
   async function openList() {
     const plants = (await allPlants()).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
     listScreen.innerHTML =
-      `<h2>My plants</h2><p class="g-sub">Every plant you've checked, with its photos, saved on this phone.</p>` +
+      `<h2>My plants</h2>` +
       (plants.length
-        ? `<div class="g-grid">${plants
+        ? `<div class="g-gal">${plants
             .map((p) => {
               const trend = p.prevStatus == null ? "" : RANK[p.lastStatus] > RANK[p.prevStatus] ? " · ↑ better" : RANK[p.lastStatus] < RANK[p.prevStatus] ? " · ↓ worse" : "";
-              return `<button class="g-card" data-id="${safe(p.id)}"><img src="${img(p.photo || p.thumb)}" alt=""><div class="g-body"><b>${safe(p.name)}</b>
-                <span class="status ${safe(p.lastStatus)}">${LABEL[p.lastStatus] ?? ""}</span>
-                <small>${p.count || 1} checkup${(p.count || 1) > 1 ? "s" : ""} · ${safe(when(p.lastAt))}${trend}</small></div></button>`;
+              return `<button class="g-tile" data-id="${safe(p.id)}"><img src="${img(p.photo || p.thumb)}" alt="${safe(p.name)}"><div class="g-ov">
+                <b>${safe(p.name)}</b><small><i class="g-dot ${safe(p.lastStatus)}"></i>${LABEL[p.lastStatus] ?? ""} · ${p.count || 1} photo${(p.count || 1) > 1 ? "s" : ""}${trend}</small></div></button>`;
             })
             .join("")}</div>`
         : `<div class="g-empty"><div>🪴</div>No plants yet. Check one and it's saved here.</div>`) +
       `<div class="bar-spacer"></div>`;
-    for (const c of listScreen.querySelectorAll(".g-card")) c.onclick = () => openPlant(c.dataset.id);
+    for (const c of listScreen.querySelectorAll(".g-tile")) c.onclick = () => openPlant(c.dataset.id);
     // Plants saved before the plant record kept a full photo: show their newest checkup's full photo instead.
     for (const p of plants.filter((x) => !x.photo)) {
       checkupsOf(p.id).then((cs) => {
         const best = cs.sort((a, b) => b.at - a.at).find((c) => c.photo);
-        const el = best && listScreen.querySelector(`.g-card[data-id="${CSS.escape(p.id)}"] img`);
+        const el = best && listScreen.querySelector(`.g-tile[data-id="${CSS.escape(p.id)}"] img`);
         if (el) el.src = img(best.photo);
       }).catch(() => {});
     }
@@ -239,24 +319,24 @@
         <div class="g-cap"><span class="status ${safe(p.lastStatus)}">${LABEL[p.lastStatus] ?? ""}</span><h2>${safe(p.name)}</h2>
         <small>${cs.length} checkup${cs.length === 1 ? "" : "s"} since ${safe(new Date(p.createdAt).toLocaleDateString())}</small></div></div>
       <button class="primary g-recheck" id="gRecheck">📷 Re-check ${safe(p.name.toLowerCase())}</button>
-      <h3>Checkups</h3>
-      <div class="g-tl">${cs
-        .map((c) => {
-          const top = (c.result.checks && c.result.checks[0] && c.result.checks[0].cause) || (c.result.causes && c.result.causes[0]) || "";
-          return `<button class="g-item" data-id="${safe(c.id)}"><img src="${img(c.photo || c.thumb)}" alt=""><span>
-            <b>${safe(when(c.at))}</b> <span class="status ${safe(c.result.status)}">${LABEL[c.result.status] ?? ""}</span>
-            <small>${safe(c.result.summary || "")}</small>${top ? `<small>Main cause: ${safe(top)}</small>` : ""}</span></button>`;
-        })
+      <h3>Photos <small>tap to view</small></h3>
+      <div class="g-shots">${cs
+        .map((c, i) => `<button class="g-shot" data-i="${i}"><img src="${img(c.photo || c.thumb)}" alt=""><span><i class="g-dot ${safe(c.result.status)}"></i>${safe(when(c.at))}</span></button>`)
         .join("")}</div>
       <button class="ghost g-remove" id="gRemove">Remove ${safe(p.name.toLowerCase())}</button>
       <div class="bar-spacer"></div>`;
-    for (const it of plantScreen.querySelectorAll(".g-item"))
-      it.onclick = () => {
-        const c = cs.find((x) => x.id === it.dataset.id);
-        if (!c) return;
+    const slides = cs.map((c) => ({
+      src: img(c.photo || c.thumb),
+      title: `${LABEL[c.result.status] ?? ""} · ${when(c.at)}`,
+      sub: c.result.summary || "",
+      open: () => {
         renderResult({ at: c.at, ask: c.ask, thumb: c.thumb, result: c.result, _filed: true }, c.photo);
         show("s-result");
-      };
+      },
+    }));
+    for (const it of plantScreen.querySelectorAll(".g-shot")) it.onclick = () => openViewer(slides, Number(it.dataset.i));
+    const heroImg = plantScreen.querySelector(".g-hero img");
+    if (heroImg && slides.length) heroImg.onclick = () => openViewer(slides, 0);
     plantScreen.querySelector("#gRecheck").onclick = () => recheck(p, latest);
     const days = (latest && latest.result && Number(latest.result.recheck_in_days)) || 3;
     const rb = remindButton(p, days);
