@@ -1,6 +1,8 @@
 // HTTP handlers for CONTRACT.md: zone.lookup@1, garden.plan@1, plant.diagnose@1.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
 import { chatJSON, HttpError } from "./llm.ts";
 import { demoDiagnosis, demoPlan, demoZone } from "./fixtures.ts";
 
@@ -24,6 +26,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
   if (req.method === "OPTIONS") return void res.writeHead(204).end();
 
   const url = new URL(req.url ?? "/", "http://localhost");
+  if (req.method === "GET" && !url.pathname.startsWith("/api/")) return serveStatic(url.pathname, res);
   const demo = url.searchParams.get("demo") === "1";
   try {
     const route = `${req.method} ${url.pathname}`;
@@ -185,6 +188,22 @@ async function readJSON(req: IncomingMessage): Promise<any> {
     return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
   } catch {
     throw new HttpError(400, "body must be JSON");
+  }
+}
+
+// The phone web client in ../web, served from / so an iPhone only needs this server's URL.
+const WEB_ROOT = new URL("../../web/", import.meta.url).pathname;
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+
+async function serveStatic(pathname: string, res: ServerResponse) {
+  const rel = normalize(decodeURIComponent(pathname === "/" ? "/index.html" : pathname)).replace(/^(\.\.[/\\])+/, "");
+  const file = join(WEB_ROOT, rel);
+  if (!file.startsWith(WEB_ROOT)) return send(res, 403, { error: "forbidden" });
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-cache" }).end(body);
+  } catch {
+    send(res, 404, { error: `no file ${pathname}` });
   }
 }
 

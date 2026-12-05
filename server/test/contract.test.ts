@@ -61,3 +61,10 @@ test("plant.diagnose@1 requires a photo", async () => {
   const r = await post("/api/diagnose", { plant_name: "Basil" });
   assert.equal(r.status, 400);
 });
+
+test("web client is served at /", async () => {
+  const r = await fetch(`${base}/`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") ?? "", /text\/html/);
+  assert.equal((await fetch(`${base}/../server/.env`)).status === 200, false);
+});

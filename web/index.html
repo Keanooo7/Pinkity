@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff4f9a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="In the Pink">
+  <title>In the Pink</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button class="logo" id="logo" aria-label="In the Pink">🌸 <span>In the Pink</span></button>
+    <span class="demo-badge" id="demoBadge" hidden>DEMO</span>
+  </header>
+
+  <main>
+    <!-- 1. Zip → zone -->
+    <section class="screen" id="s-zip">
+      <h1>Grow something<br>where you are.</h1>
+      <p class="lede">A garden plan for your exact space and sun, and a plant doctor that knows it.</p>
+      <label class="field">
+        <span>Your zip code</span>
+        <input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="94401" autocomplete="postal-code">
+      </label>
+      <button class="primary" id="findZone">Find my zone</button>
+      <div class="zone-card" id="zoneCard" hidden>
+        <div class="zone-label">Your hardiness zone</div>
+        <div class="zone-big" id="zoneBig">10a</div>
+        <div class="zone-sub" id="zoneSub"></div>
+        <button class="primary" id="toSpace">Map my space →</button>
+      </div>
+    </section>
+
+    <!-- 2. Space + sun grid -->
+    <section class="screen" id="s-space" hidden>
+      <h2>What space do you have?</h2>
+      <div class="chips" id="kinds">
+        <button class="chip" data-kind="windowsill">🪟 Windowsill</button>
+        <button class="chip on" data-kind="balcony">🏙️ Balcony</button>
+        <button class="chip" data-kind="backyard">🏡 Backyard</button>
+      </div>
+      <h2>Paint the sunlight</h2>
+      <p class="hint">Pick a brush, then tap or drag across the squares.</p>
+      <div class="brushes" id="brushes">
+        <button class="brush on" data-sun="full"><i class="sw full"></i>Full sun<small>6+ h</small></button>
+        <button class="brush" data-sun="partial"><i class="sw partial"></i>Partial<small>2–6 h</small></button>
+        <button class="brush" data-sun="shade"><i class="sw shade"></i>Shade<small>indirect</small></button>
+        <button class="brush" data-sun="none"><i class="sw none"></i>Erase<small>no soil</small></button>
+      </div>
+      <div class="grid" id="paintGrid"></div>
+      <button class="ghost" id="autoPaint">Fill sun → shade for me</button>
+      <button class="primary" id="makePlan">Plan my garden 🌱</button>
+    </section>
+
+    <!-- 3. Plan -->
+    <section class="screen" id="s-plan" hidden>
+      <h2>Your garden plan <span class="pill" id="planZone"></span></h2>
+      <div class="grid plan" id="planGrid"></div>
+      <div class="why" id="cellWhy">Tap a plant to see why it's there.</div>
+      <div class="card pink-pick" id="pinkPick"></div>
+      <h3>Good neighbours</h3>
+      <div id="companions"></div>
+      <h3>Skip these here</h3>
+      <div id="avoid"></div>
+      <button class="primary" id="toDoctor">🩺 Plant doctor</button>
+      <button class="ghost" id="backToSpace">Edit my space</button>
+    </section>
+
+    <!-- 4. Plant doctor -->
+    <section class="screen" id="s-doctor" hidden>
+      <h2>Plant doctor</h2>
+      <p class="hint">Snap a photo and tell us what it is.</p>
+      <label class="field">
+        <span>What plant is this?</span>
+        <input id="plantName" list="plantList" placeholder="e.g. Basil" autocomplete="off">
+        <datalist id="plantList"></datalist>
+      </label>
+      <label class="photo-drop" id="photoDrop">
+        <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+        <img id="preview" alt="" hidden>
+        <span id="photoHint">📷 Take or choose a photo</span>
+      </label>
+      <button class="primary" id="diagnose" disabled>Diagnose</button>
+      <div class="card result" id="result" hidden></div>
+      <button class="ghost" id="backToPlan">← Back to my plan</button>
+    </section>
+  </main>
+
+  <div class="loading" id="loading" hidden><div class="bloom">🌸</div><div id="loadingText">Thinking…</div></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
