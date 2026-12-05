@@ -182,6 +182,26 @@
     .g-shot span { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 650; color: #fff; background: rgba(40, 10, 42, .55);
       padding: 2px 7px; border-radius: 999px; }
     .g-hero img, #resultPhoto, #marked, .preview-pair img, .rp-art img { cursor: zoom-in; }
+    .g-tlbtn { width: 100%; margin: 10px 0 0; }
+    .g-tline { position: relative; margin: 10px 0 0; padding-left: 24px; }
+    .g-tline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; border-radius: 1px; background: rgba(138, 42, 141, .2); }
+    .g-tent { position: relative; margin-bottom: 22px; }
+    .g-tent::before { content: ""; position: absolute; left: -22px; top: 3px; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box;
+      background: #fff; border: 3px solid var(--pink-400, #e88ae8); }
+    .g-tent.in_the_pink::before { border-color: var(--pink-500, #b533b5); }
+    .g-tent.needs_care::before { border-color: #ef8a1f; }
+    .g-tent.critical::before { border-color: #c62828; }
+    .g-tdate { font-size: 14px; font-weight: 700; color: var(--pink-700, #8a2a8d); }
+    .g-tdate small { font-weight: 500; color: var(--muted, #74467a); margin-left: 6px; font-size: 13px; }
+    .g-tphoto { display: block; width: 100%; border: 0; padding: 0; margin-top: 8px; border-radius: 20px; overflow: hidden; aspect-ratio: 4 / 3;
+      background: rgba(255, 255, 255, .4); cursor: zoom-in; box-shadow: 0 8px 24px rgba(122, 40, 128, .14); }
+    .g-tphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .g-tmeta { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; font-size: 14px; }
+    .g-tmeta .status { font-size: 12px; padding: 4px 9px; }
+    .g-tscore { font-weight: 700; color: var(--pink-900, #3d1742); }
+    .g-tdelta { font-weight: 700; color: var(--pink-700, #8a2a8d); }
+    .g-tdelta.down { color: #c62828; }
+    .g-tsum { font-size: 14px; color: var(--pink-900, #3d1742); margin-top: 4px; line-height: 1.35; }
     .gv { position: fixed; inset: 0; z-index: 45; background: rgba(18, 7, 18, .96); display: flex; flex-direction: column; animation: rise .2s ease-out; }
     .gv-top { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; right: 14px; display: flex; justify-content: space-between;
       align-items: center; z-index: 2; color: #fff; }
@@ -208,7 +228,11 @@
   plantScreen.className = "screen";
   plantScreen.id = "s-plant";
   plantScreen.hidden = true;
-  main.append(listScreen, plantScreen);
+  const timelineScreen = document.createElement("section");
+  timelineScreen.className = "screen";
+  timelineScreen.id = "s-timeline";
+  timelineScreen.hidden = true;
+  main.append(listScreen, plantScreen, timelineScreen);
 
   // header button: 🪴 My plants (N)
   const hb = document.getElementById("historyBtn");
@@ -309,6 +333,34 @@
     show("s-plants");
   }
 
+  // Every photo of one plant, newest first, on a line: date, the photo (tap to view), status, health score and its change.
+  function openTimeline(p, cs, slides) {
+    const score = (c) => (c.result && Number.isFinite(Number(c.result.health_score)) ? Math.round(Number(c.result.health_score)) : null);
+    const first = cs.length ? cs[cs.length - 1].at : p.createdAt;
+    timelineScreen.innerHTML = `
+      <h2>${safe(p.name)} · timeline</h2>
+      <p class="g-sub">${cs.length} photo${cs.length === 1 ? "" : "s"} since ${safe(new Date(first).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</p>
+      <div class="g-tline">${cs
+        .map((c, i) => {
+          const sc = score(c);
+          const prev = cs[i + 1] ? score(cs[i + 1]) : null;
+          const delta = sc != null && prev != null ? sc - prev : null;
+          const d = new Date(c.at);
+          return `<div class="g-tent ${safe(c.result.status)}">
+            <div class="g-tdate">${safe(d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))}<small>${safe(when(c.at))}</small></div>
+            <button class="g-tphoto" data-i="${i}"><img src="${img(c.photo || c.thumb)}" alt="${safe(p.name)}, ${safe(d.toLocaleDateString())}"></button>
+            <div class="g-tmeta"><span class="status ${safe(c.result.status)}">${LABEL[c.result.status] ?? ""}</span>
+              ${sc != null ? `<span class="g-tscore">${sc}/100</span>` : ""}
+              ${delta ? `<span class="g-tdelta ${delta < 0 ? "down" : ""}">${delta > 0 ? "▲ +" : "▼ "}${delta}</span>` : ""}</div>
+            ${c.result.summary ? `<div class="g-tsum">${safe(c.result.summary)}</div>` : ""}
+          </div>`;
+        })
+        .join("")}</div>
+      <div class="bar-spacer"></div>`;
+    for (const b of timelineScreen.querySelectorAll(".g-tphoto")) b.onclick = () => openViewer(slides, Number(b.dataset.i));
+    show("s-timeline");
+  }
+
   async function openPlant(id) {
     const p = (await allPlants()).find((x) => x.id === id);
     if (!p) return openList();
@@ -319,6 +371,7 @@
         <div class="g-cap"><span class="status ${safe(p.lastStatus)}">${LABEL[p.lastStatus] ?? ""}</span><h2>${safe(p.name)}</h2>
         <small>${cs.length} checkup${cs.length === 1 ? "" : "s"} since ${safe(new Date(p.createdAt).toLocaleDateString())}</small></div></div>
       <button class="primary g-recheck" id="gRecheck">📷 Re-check ${safe(p.name.toLowerCase())}</button>
+      <button class="ghost g-tlbtn" id="gTimeline">🕒 Timeline · ${cs.length} photo${cs.length === 1 ? "" : "s"}</button>
       <h3>Photos <small>tap to view</small></h3>
       <div class="g-shots">${cs
         .map((c, i) => `<button class="g-shot" data-i="${i}"><img src="${img(c.photo || c.thumb)}" alt=""><span><i class="g-dot ${safe(c.result.status)}"></i>${safe(when(c.at))}</span></button>`)
@@ -335,6 +388,7 @@
       },
     }));
     for (const it of plantScreen.querySelectorAll(".g-shot")) it.onclick = () => openViewer(slides, Number(it.dataset.i));
+    plantScreen.querySelector("#gTimeline").onclick = () => openTimeline(p, cs, slides);
     const heroImg = plantScreen.querySelector(".g-hero img");
     if (heroImg && slides.length) heroImg.onclick = () => openViewer(slides, 0);
     plantScreen.querySelector("#gRecheck").onclick = () => recheck(p, latest);

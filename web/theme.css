@@ -140,3 +140,8 @@ body .rp-box b, body .xsrc .xh, body .progress .ph, body .rp-after b { color: va
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass: rgba(255, 246, 255, .9); --glass-strong: rgba(255, 255, 255, .95); }
 }
+
+/* The screen always fits: no double-tap zoom, no sideways drift, and no zoom when a text field is focused. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: hidden; max-width: 100%; }
+input, select, textarea { font-size: max(16px, 1em); }
