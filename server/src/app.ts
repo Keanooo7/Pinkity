@@ -1,23 +1,15 @@
-// HTTP handlers for CONTRACT.md: zone.lookup@1, garden.plan@1, plant.diagnose@1.
+// HTTP handlers for CONTRACT.md: zone.lookup@1, plant.diagnose@2. Also serves the web/ fallback client.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chatJSON, HttpError } from "./llm.ts";
-import { demoDiagnosis, demoPlan, demoZone } from "./fixtures.ts";
+import { demoDiagnosis, demoZone } from "./fixtures.ts";
 
+const KINDS = ["windowsill", "balcony", "backyard", "indoor"] as const;
 const SUN = ["full", "partial", "shade"] as const;
-const KINDS = ["windowsill", "balcony", "backyard"] as const;
 const STATUSES = ["in_the_pink", "needs_care", "critical"] as const;
-const MAX_CELLS = 64;
+const LEVELS = ["high", "medium", "low"] as const;
 const MAX_BODY = 8 * 1024 * 1024; // a 4 MB JPEG is ~5.4 MB as base64
-
-type Cell = { x: number; y: number; sun: (typeof SUN)[number] | null };
-type Space = { kind: (typeof KINDS)[number]; cols: number; rows: number; cells: Cell[] };
-type Plan = typeof demoPlan;
-
-// Plans kept in memory so /api/diagnose can use the garden's sun and zone. Lost on restart, which is fine for a demo.
-const plans = new Map<string, { plan: Plan; space: Space }>([["pl_demo", { plan: demoPlan, space: demoSpace() }]]);
 
 export async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   res.setHeader("access-control-allow-origin", "*");
@@ -33,7 +25,6 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
     let out: unknown;
     if (route === "GET /api/health") out = { ok: true, live: Boolean(process.env.TRUSTEDROUTER_API_KEY) };
     else if (route === "GET /api/zone") out = demo ? demoZone : await zone(url.searchParams.get("zip"));
-    else if (route === "POST /api/plan") out = demo ? demoPlan : await plan(await readJSON(req));
     else if (route === "POST /api/diagnose") out = demo ? demoDiagnosis : await diagnose(await readJSON(req));
     else throw new HttpError(404, `no route ${route}`);
     send(res, 200, out);
@@ -44,133 +35,106 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
   }
 }
 
-// zone.lookup@1
-export async function zone(zip: string | null) {
-  if (!zip || !/^\d{5}$/.test(zip)) throw new HttpError(400, "zip must be 5 digits");
-  const r = await fetch(`https://phzmapi.org/${zip}.json`, { signal: AbortSignal.timeout(8000) });
+// zone.lookup@1 (coordinates kept internally for the weather lookup)
+async function lookupZip(zip: string) {
+  const r = await fetch(`https://phzmapi.org/${zip}.json`, { signal: AbortSignal.timeout(6000) });
   if (r.status === 404 || r.status === 403) throw new HttpError(404, `no hardiness zone for zip ${zip}`);
   if (!r.ok) throw new HttpError(502, `zone lookup failed (${r.status})`);
   const d: any = await r.json();
-  return { zip, zone: String(d.zone), temperature_range: String(d.temperature_range) };
+  return { zip, zone: String(d.zone), temperature_range: String(d.temperature_range), lat: d.coordinates?.lat, lon: d.coordinates?.lon };
 }
 
-// garden.plan@1
-export async function plan(body: any) {
-  const space = parseSpace(body?.space);
-  const { zone: z } = await zone(String(body?.zip ?? ""));
-  const plantable = space.cells.filter((c) => c.sun);
-  if (plantable.length === 0) throw new HttpError(400, "paint at least one cell with sun");
-
-  const system =
-    "You are an expert home gardener planning a small garden. Reply with JSON only, exactly this shape: " +
-    '{"placements":[{"x":0,"y":0,"plant":"","emoji":"","why":""}],"companions":[{"plants":["",""],"why":""}],' +
-    '"avoid":[{"plant":"","why":""}],"pink_pick":{"plant":"","why":""}}. ' +
-    "One placement per plantable cell, using that cell's exact x and y. Pick plants that suit the cell's sun " +
-    "(full = 6+ h, partial = about 2–6 h, shade = indirect only), the USDA zone, the current month and the space " +
-    "(container-friendly for windowsills and balconies). Put companions next to each other. Repeats are fine. " +
-    "Plant names in Title Case. Each placement's `why` (under 12 words) must fit that cell's sun level, zone and month. " +
-    "companions: 2–4 pairs where BOTH plants appear in your placements and sit in adjacent cells. " +
-    "avoid: 2–4 plants a gardener here might be tempted by but that genuinely fail in this zone, this sun or this space " +
-    "(for example, need a winter chill this zone lacks, or are too big for a container). Never list a plant that does well " +
-    "here this season; check before you list it. pink_pick: one pink-flowering plant that suits this space, zone and season.";
-  const user = JSON.stringify({
-    zone: z,
-    month: new Date().toLocaleString("en-US", { month: "long" }),
-    space: { kind: space.kind, cols: space.cols, rows: space.rows },
-    plantable_cells: plantable.map(({ x, y, sun }) => ({ x, y, sun })),
-  });
-  const raw = await chatJSON(process.env.PLAN_MODEL ?? "google/gemini-3.5-flash-lite", system, user, 3000);
-
-  // Hold the model to the contract: exactly one placement per plantable cell.
-  const byCell = new Map<string, any>();
-  for (const p of arr(raw.placements)) byCell.set(`${p?.x},${p?.y}`, p);
-  const placements = plantable.map(({ x, y, sun }) => {
-    const p = byCell.get(`${x},${y}`);
-    return p?.plant
-      ? { x, y, plant: str(p.plant), emoji: str(p.emoji) || "🌱", why: str(p.why) }
-      : { x, y, ...fallbackFor(sun!) };
-  });
-  const placed = new Set(placements.map((p) => p.plant.toLowerCase()));
-  const result: Plan = {
-    plan_id: `pl_${randomBytes(3).toString("hex")}`,
-    zone: z,
-    placements,
-    companions: arr(raw.companions)
-      // Drop pairs naming a plant that isn't in this garden.
-      .filter((c: any) => Array.isArray(c?.plants) && c.plants.length >= 2 && c.plants.slice(0, 2).every((p: unknown) => placed.has(str(p).toLowerCase())))
-      .map((c: any) => ({ plants: c.plants.slice(0, 2).map(str), why: str(c.why) })),
-    avoid: arr(raw.avoid).filter((a: any) => a?.plant).map((a: any) => ({ plant: str(a.plant), why: str(a.why) })),
-    pink_pick: raw.pink_pick?.plant
-      ? { plant: str(raw.pink_pick.plant), why: str(raw.pink_pick.why) }
-      : demoPlan.pink_pick,
-  };
-  plans.set(result.plan_id, { plan: result, space });
-  return result;
+export async function zone(zip: string | null) {
+  if (!zip || !/^\d{5}$/.test(zip)) throw new HttpError(400, "zip must be 5 digits");
+  const { lat, lon, ...out } = await lookupZip(zip);
+  return out;
 }
 
-// plant.diagnose@1
+// Today's local weather from Open-Meteo (free, no key). Returns undefined on any failure.
+const WMO: Record<number, string> = { 0: "clear", 1: "mostly clear", 2: "partly cloudy", 3: "overcast", 45: "foggy", 48: "foggy", 51: "drizzle", 53: "drizzle", 55: "drizzle", 61: "rain", 63: "rain", 65: "heavy rain", 71: "snow", 73: "snow", 75: "heavy snow", 80: "showers", 81: "showers", 82: "heavy showers", 95: "thunderstorms" };
+async function weatherAt(lat: unknown, lon: unknown): Promise<string | undefined> {
+  if (!lat || !lon) return undefined;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&current=relative_humidity_2m&temperature_unit=fahrenheit&timezone=auto&forecast_days=1`;
+    const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return undefined;
+    const d: any = await r.json();
+    const hi = Math.round(d.daily.temperature_2m_max[0]), lo = Math.round(d.daily.temperature_2m_min[0]);
+    const sky = WMO[d.daily.weather_code[0]] ?? "mixed";
+    const rh = d.current?.relative_humidity_2m;
+    return `Today ${hi}°F / ${lo}°F, ${sky}` + (rh != null ? `, ${rh}% humidity` : "");
+  } catch {
+    return undefined;
+  }
+}
+
+// plant.diagnose@2
 export async function diagnose(body: any) {
   const plantName = str(body?.plant_name).trim();
   const image = str(body?.image_base64).replace(/^data:[^,]*,/, "");
   const mime = body?.image_mime === "image/png" ? "image/png" : "image/jpeg";
   if (!plantName) throw new HttpError(400, "plant_name is required");
   if (image.length < 100) throw new HttpError(400, "image_base64 is required");
+  const question = str(body?.question).trim().slice(0, 300);
+  const kind = (KINDS as readonly string[]).includes(body?.spot?.kind) ? body.spot.kind : undefined;
+  const sun = (SUN as readonly string[]).includes(body?.spot?.sun) ? body.spot.sun : undefined;
+  const zip = /^\d{5}$/.test(str(body?.zip)) ? str(body.zip) : undefined;
 
-  const saved = body?.plan_id ? plans.get(String(body.plan_id)) : undefined;
-  let context = "No garden plan is saved for this plant.";
-  if (saved) {
-    const spot = saved.plan.placements.find((p) => p.plant.toLowerCase() === plantName.toLowerCase());
-    const sun = spot ? saved.space.cells.find((c) => c.x === spot.x && c.y === spot.y)?.sun : undefined;
-    context = `It grows on a ${saved.space.kind} in USDA zone ${saved.plan.zone}` + (sun ? `, in a ${sun}-sun spot.` : ".");
-  }
+  // Zone and weather are context only: any failure just leaves them out.
+  const place = zip ? await lookupZip(zip).catch(() => undefined) : undefined;
+  const weather = place ? await weatherAt(place.lat, place.lon) : undefined;
+  const context = { ...(place ? { zone: place.zone } : {}), ...(weather ? { weather } : {}) };
+
+  const situation = [
+    kind ? `It lives ${kind === "indoor" ? "indoors" : `on a ${kind}`}` : "",
+    sun ? `in ${sun === "full" ? "full sun (6+ h direct)" : sun === "partial" ? "partial sun (2–6 h)" : "shade (indirect light only)"}` : "",
+    place ? `in USDA zone ${place.zone}` : "",
+    weather ? `Local weather: ${weather}` : "",
+  ].filter(Boolean).join(", ");
 
   const system =
-    "You are a friendly plant doctor. Look at the photo and diagnose the plant's health. Reply with JSON only, " +
-    'exactly: {"plant":"","status":"in_the_pink|needs_care|critical","summary":"","causes":[""],"fixes":[""],"confidence":0.0}. ' +
-    "status in_the_pink means healthy. summary is one sentence. 1–3 causes, 2–4 concrete fixes. confidence is 0–1 and " +
-    "low if the photo is unclear or doesn't show a plant.";
+    "You are a practical plant doctor for home growers. Use the photo, the owner's question and the growing context. " +
+    "Reply with JSON only, exactly: " +
+    '{"plant":"","status":"in_the_pink|needs_care|critical","summary":"","checks":[{"cause":"","confidence":"high|medium|low","signs_seen":"","how_to_check":""}],' +
+    '"do_today":[""],"see_expert_if":"","confidence":0.0}. ' +
+    "Rank 1–4 likely causes by what is visible in the photo combined with the context: a plant in full sun on a hot day points to heat " +
+    "stress before disease; an indoor shade plant points to low light before nutrients. For each cause give one concrete check the " +
+    "owner can do in under a minute. do_today: 1–3 specific actions doable today. status in_the_pink means healthy. summary is one " +
+    "sentence that answers the owner's question directly. If the photo is unclear or not a plant, say so in the summary, ask for a " +
+    "closer photo of the leaves including the undersides, and use low confidence. Never claim certainty you don't have. Don't " +
+    "recommend pesticides as a first step. confidence is 0–1 overall.";
+  const prompt =
+    `The owner says this is their ${plantName}.` +
+    (question ? ` Their question: "${question}".` : "") +
+    (situation ? ` ${situation}.` : "");
   const raw = await chatJSON(process.env.DIAGNOSE_MODEL ?? "openai/gpt-5.4-mini", system, [
-    { type: "text", text: `The owner says this is their ${plantName}. ${context}` },
+    { type: "text", text: prompt },
     { type: "image_url", image_url: { url: `data:${mime};base64,${image}` } },
-  ], 1200);
+  ], 1500);
+
+  const checks = arr(raw.checks)
+    .filter((c: any) => c?.cause)
+    .slice(0, 4)
+    .map((c: any) => ({
+      cause: str(c.cause),
+      confidence: (LEVELS as readonly string[]).includes(c.confidence) ? c.confidence : "medium",
+      how_to_check: str(c.how_to_check),
+    }));
+  const doToday = arr(raw.do_today).map(str).filter(Boolean).slice(0, 3);
   const confidence = Number(raw.confidence);
   return {
     plant: str(raw.plant) || plantName,
     status: (STATUSES as readonly string[]).includes(raw.status) ? raw.status : "needs_care",
     summary: str(raw.summary),
-    causes: arr(raw.causes).map(str).filter(Boolean),
-    fixes: arr(raw.fixes).map(str).filter(Boolean),
+    // @1 fields, derived so older clients keep working.
+    causes: checks.map((c) => c.cause),
+    fixes: doToday,
     confidence: Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : 0.5,
+    checks,
+    do_today: doToday,
+    see_expert_if: str(raw.see_expert_if),
+    context,
   };
-}
-
-function parseSpace(s: any): Space {
-  if (!s || typeof s !== "object") throw new HttpError(400, "space is required");
-  if (!(KINDS as readonly string[]).includes(s.kind)) throw new HttpError(400, `space.kind must be one of ${KINDS.join(", ")}`);
-  const cols = Number(s.cols), rows = Number(s.rows);
-  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || cols * rows > MAX_CELLS)
-    throw new HttpError(400, `cols and rows must be positive integers with cols*rows <= ${MAX_CELLS}`);
-  if (!Array.isArray(s.cells)) throw new HttpError(400, "space.cells must be an array");
-  const cells: Cell[] = s.cells.map((c: any) => {
-    const sun = c?.sun ?? null;
-    if (!Number.isInteger(c?.x) || !Number.isInteger(c?.y) || c.x < 0 || c.y < 0 || c.x >= cols || c.y >= rows)
-      throw new HttpError(400, `cell (${c?.x},${c?.y}) is outside the ${cols}x${rows} grid`);
-    if (sun !== null && !(SUN as readonly string[]).includes(sun)) throw new HttpError(400, `sun must be ${SUN.join(", ")} or null`);
-    return { x: c.x, y: c.y, sun };
-  });
-  return { kind: s.kind, cols, rows, cells };
-}
-
-function fallbackFor(sun: Cell["sun"]) {
-  if (sun === "full") return { plant: "Cherry tomato", emoji: "🍅", why: "A reliable full-sun crop" };
-  if (sun === "partial") return { plant: "Lettuce", emoji: "🥬", why: "Happy with a few hours of sun" };
-  return { plant: "Mint", emoji: "🌱", why: "Grows well in shade" };
-}
-
-function demoSpace(): Space {
-  const cells: Cell[] = [];
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) cells.push({ x, y, sun: SUN[Math.floor(x / 2)] });
-  return { kind: "balcony", cols: 6, rows: 4, cells };
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));

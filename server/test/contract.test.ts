@@ -30,24 +30,7 @@ test("zone.lookup@1 rejects a bad zip", async () => {
   assert.ok((await r.json()).error);
 });
 
-test("garden.plan@1 demo shape", async () => {
-  const r = await post("/api/plan?demo=1", {});
-  assert.equal(r.status, 200);
-  const d = await r.json();
-  assert.equal(typeof d.plan_id, "string");
-  assert.equal(typeof d.zone, "string");
-  for (const p of d.placements) for (const k of ["x", "y", "plant", "emoji", "why"]) assert.ok(k in p, `placement.${k}`);
-  for (const c of d.companions) assert.equal(c.plants.length, 2);
-  for (const a of d.avoid) assert.ok(a.plant && a.why);
-  assert.ok(d.pink_pick.plant && d.pink_pick.why);
-});
-
-test("garden.plan@1 rejects a cell outside the grid", async () => {
-  const r = await post("/api/plan", { zip: "94401", space: { kind: "balcony", cols: 2, rows: 2, cells: [{ x: 5, y: 0, sun: "full" }] } });
-  assert.equal(r.status, 400);
-});
-
-test("plant.diagnose@1 demo shape", async () => {
+test("plant.diagnose@2 demo shape", async () => {
   const r = await post("/api/diagnose?demo=1", {});
   assert.equal(r.status, 200);
   const d = await r.json();
@@ -55,9 +38,21 @@ test("plant.diagnose@1 demo shape", async () => {
   assert.equal(typeof d.summary, "string");
   assert.ok(Array.isArray(d.causes) && Array.isArray(d.fixes));
   assert.ok(d.confidence >= 0 && d.confidence <= 1);
+  assert.ok(d.checks.length >= 1);
+  for (const c of d.checks) {
+    assert.ok(c.cause && c.how_to_check);
+    assert.ok(["high", "medium", "low"].includes(c.confidence));
+  }
+  assert.ok(Array.isArray(d.do_today) && d.do_today.length >= 1);
+  assert.equal(typeof d.see_expert_if, "string");
+  assert.equal(typeof d.context, "object");
 });
 
-test("plant.diagnose@1 requires a photo", async () => {
+test("garden.plan is gone", async () => {
+  assert.equal((await post("/api/plan?demo=1", {})).status, 404);
+});
+
+test("plant.diagnose@2 requires a photo", async () => {
   const r = await post("/api/diagnose", { plant_name: "Basil" });
   assert.equal(r.status, 400);
 });
