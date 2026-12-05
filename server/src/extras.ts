@@ -48,7 +48,7 @@ const TRUSTED = /extension|\bext\.|\.ces\.|cahnr|ifas|agrilife|hort|garden|ipm|m
  * Works keyless (basic search); CONTEXT_DEV_API_KEY is used when set. Never fails: any problem gives {sources: []}.
  */
 export async function sources(plant: string, q: string) {
-  const key = process.env.CONTEXT_DEV_API_KEY;
+  const key = process.env.CONTEXT_DEV_API_KEY || process.env.CONTEXT_DEV;
   const query = `${str(plant).slice(0, 60)} ${str(q).slice(0, 120)} extension site:.edu`.trim();
   try {
     const res = await fetch("https://api.context.dev/v1/web/search", {
