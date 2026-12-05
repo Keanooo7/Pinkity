@@ -116,6 +116,17 @@ All are JSON over HTTP from `app/` to `server/`. Base URL: `http://<alistair's M
 {"image_url": "https://im.runware.ai/image/ws/0.5/ii/example.jpg"}
 ```
 
+### plant.repot@1: app → server
+
+- **Call:** `POST /api/repot`. The app calls it from the result's "How to repot" button and shows a LEGO-booklet guide.
+- **Input:** `{plant, status?, summary?, spot?: {kind, sun}}`.
+- **Output:** `{plant, when_to_repot, pot: {size, type, drainage}, mix: [{part, percent, why}], tools: [string], steps: [{n, title, text, picture, image_url|null}], aftercare: [string], avoid: [string]}`. One TrustedRouter call writes the guide (6–7 steps); one Runware request draws every step (`image_url`, null if Runware is off or fails). Errors `{"error"}`; the app then hides the booklet. `?demo=1` returns a seeded basil guide without pictures.
+- **Check:** `npm --prefix server test`
+
+```json
+{"plant": "Basil", "when_to_repot": "When roots poke out of the drainage holes; spring is best.", "pot": {"size": "1–2 inches wider", "type": "Terracotta", "drainage": "At least one hole"}, "mix": [{"part": "Potting mix", "percent": 60, "why": "Holds nutrients"}, {"part": "Perlite", "percent": 40, "why": "Drainage"}], "tools": ["Trowel"], "steps": [{"n": 1, "title": "Mix the soil", "text": "Stir the mix in a bowl.", "picture": "a bowl of soil being stirred", "image_url": null}], "aftercare": ["Keep out of harsh sun for 3 days"], "avoid": ["A pot much bigger than the roots"]}
+```
+
 ## Check
 
 `./check` must pass on `main` at all times. It runs:

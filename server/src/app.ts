@@ -6,6 +6,7 @@ import { chatJSON, HttpError } from "./llm.ts";
 import { compassName, directSunHours } from "./sun.ts";
 import { demoDiagnosis, demoPreview, demoSources, demoSpot, demoZone } from "./fixtures.ts";
 import { previewHealthy } from "./runware.ts";
+import { demoRepot, repotGuide } from "./repot.ts";
 import { sources, speak } from "./extras.ts";
 
 const KINDS = ["windowsill", "balcony", "backyard", "indoor"] as const;
@@ -31,6 +32,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
     else if (route === "POST /api/spot") out = demo ? demoSpot : await scanSpot(await readJSON(req));
     else if (route === "POST /api/diagnose") out = demo ? demoDiagnosis : await diagnose(await readJSON(req));
     else if (route === "POST /api/preview") out = demo ? demoPreview : await previewHealthy(await readJSON(req));
+    else if (route === "POST /api/repot") out = demo ? demoRepot : await repotGuide(await readJSON(req));
     else if (route === "GET /api/sources")
       out = demo ? demoSources : await sources(url.searchParams.get("plant") ?? "", url.searchParams.get("q") ?? "");
     else if (route === "POST /api/speak") {
