@@ -1,0 +1,142 @@
+/* In the Pink: clean, minimal glassmorphism on #FFBAFF.
+   Loaded after style.css; remapping the shared --pink-* variables restyles most of the app, and the rest of this file
+   turns cards, buttons and bars into frosted glass. The add-on files (progress, extras, garden, repot) inject their own
+   <style> later in <head>, so their overrides below carry a leading `body` to win on specificity. */
+:root {
+  --base: #ffbaff;
+  --pink-50: #fff6ff;
+  --pink-100: #ffeaff;
+  --pink-200: #ffd6ff;
+  --pink-300: #ffbaff;
+  --pink-400: #e88ae8;
+  --pink-500: #b533b5;   /* buttons and fills; white text on it is 5.1:1 */
+  --pink-700: #8a2a8d;   /* accent text; 4.9:1 on the base */
+  --pink-900: #3d1742;   /* body text */
+  --muted: #74467a;      /* secondary text; 4.7:1 on the base */
+  --glass: rgba(255, 255, 255, .42);
+  --glass-strong: rgba(255, 255, 255, .64);
+  --glass-line: rgba(255, 255, 255, .72);
+  --glass-shadow: 0 8px 32px rgba(122, 40, 128, .12);
+  --blur: blur(18px) saturate(170%);
+  --radius: 22px;
+}
+
+body { background: var(--base); color: var(--pink-900); }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 30% at 10% 6%, rgba(255, 255, 255, .85), transparent 70%),
+    radial-gradient(40% 30% at 94% 20%, rgba(232, 120, 232, .45), transparent 70%),
+    radial-gradient(52% 36% at 82% 90%, rgba(255, 255, 255, .6), transparent 70%),
+    radial-gradient(46% 34% at 4% 68%, rgba(206, 108, 226, .32), transparent 70%),
+    linear-gradient(170deg, #ffdcff 0%, var(--base) 55%, #f6a6f6 100%);
+}
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--pink-500); outline-offset: 2px; }
+
+/* one glass recipe */
+.photo-card, .photo-btn, .history-btn, .chip, .seg, .ghost, .hero, .ctx-chip, .card, .scan-btn, .spot-result, .repot-btn,
+.field input, .card.preview,
+body .plants-btn, body .progress, body .xtra button.xbtn, body .xsrc, body .g-card, body .g-item, body .g-saved, body .g-last,
+body .rp-when, body .rp-box, body .rp-step {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ---------- type ---------- */
+.logo { color: var(--pink-700); font-weight: 700; letter-spacing: -.01em; }
+h1 { font-weight: 700; font-size: 32px; letter-spacing: -.035em; color: var(--pink-900); }
+h2 { font-weight: 700; letter-spacing: -.02em; }
+h3 { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .09em; }
+.lede, .field > span, .facing-label { color: var(--muted); }
+.answer { font-weight: 600; letter-spacing: -.01em; }
+
+/* ---------- header ---------- */
+.history-btn, body .plants-btn { color: var(--pink-700); font-weight: 600; box-shadow: none; }
+.demo-badge { background: var(--pink-900); }
+
+/* ---------- photo + form ---------- */
+.photo-card { border-radius: 28px; }
+.photo-card.has { border: 1px solid var(--glass-line); box-shadow: 0 16px 40px rgba(122, 40, 128, .2); }
+.photo-empty { color: var(--pink-700); font-weight: 600; }
+.photo-btn { background: var(--glass-strong); color: var(--pink-700); font-weight: 600; box-shadow: none; }
+.photo-btn.main { background: var(--pink-500); color: #fff; border-color: transparent; }
+.field input { border-radius: 16px; color: var(--pink-900); box-shadow: none; }
+.field input::placeholder { color: rgba(116, 70, 122, .7); }
+.field input:focus { border-color: var(--pink-500); box-shadow: 0 0 0 3px rgba(181, 51, 181, .18); background: var(--glass-strong); }
+.chip { color: var(--pink-700); font-weight: 600; box-shadow: none; }
+.chip.on { background: var(--pink-500); border-color: var(--pink-500); color: #fff; }
+.seg { box-shadow: none; }
+.seg button { color: var(--pink-900); }
+.seg button.on { background: var(--glass-strong); box-shadow: 0 4px 14px rgba(122, 40, 128, .14); color: var(--pink-700); }
+
+/* ---------- buttons + bottom bar ---------- */
+.bar {
+  background: rgba(255, 228, 255, .38);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border-top: 1px solid rgba(255, 255, 255, .6);
+}
+.primary {
+  background: linear-gradient(180deg, #c244c2, #a82aa8); font-weight: 650; letter-spacing: -.005em;
+  box-shadow: 0 8px 24px rgba(168, 42, 168, .3), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.primary:disabled { background: rgba(181, 51, 181, .38); box-shadow: none; }
+.ghost { color: var(--pink-700); font-weight: 600; box-shadow: none; }
+.repot-btn, body .xtra button.xbtn { color: var(--pink-700); font-weight: 600; box-shadow: none; }
+body .xtra button.xbtn.playing { background: var(--pink-500); border-color: var(--pink-500); color: #fff; }
+.preview-btn { background: var(--pink-500); font-weight: 650; box-shadow: 0 8px 20px rgba(168, 42, 168, .28); }
+
+/* ---------- scanning ---------- */
+.scan { background: rgba(255, 196, 255, .55); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); }
+.scan-photo { border: 1px solid var(--glass-line); box-shadow: 0 0 0 6px rgba(181, 51, 181, .16), 0 20px 50px rgba(122, 40, 128, .3); }
+.scan-line { background: linear-gradient(to bottom, rgba(181, 51, 181, 0), rgba(181, 51, 181, .45), rgba(181, 51, 181, 0)); }
+.scan-msg { color: var(--pink-700); font-weight: 650; }
+@keyframes glow { 50% { box-shadow: 0 0 0 14px rgba(181, 51, 181, .1), 0 20px 50px rgba(122, 40, 128, .3); } }
+
+/* ---------- result ---------- */
+.hero.in_the_pink { background: linear-gradient(135deg, rgba(255, 255, 255, .55), rgba(255, 214, 255, .35)); }
+.hero.needs_care { background: linear-gradient(135deg, rgba(255, 255, 255, .55), rgba(255, 220, 190, .4)); }
+.hero.critical { background: linear-gradient(135deg, rgba(255, 255, 255, .55), rgba(255, 196, 200, .45)); }
+.hero img { border: 0; border-radius: 18px; box-shadow: 0 6px 18px rgba(122, 40, 128, .18); }
+.status { font-weight: 700; }
+.ring .track { stroke: rgba(255, 255, 255, .7); }
+.ctx-chip { box-shadow: none; font-weight: 500; }
+.card { box-shadow: var(--glass-shadow); }
+.rank { background: var(--glass-strong); }
+.todo + .todo { border-top: 1px solid rgba(138, 42, 141, .12); }
+.todo input { background: var(--glass-strong); border: 1.5px solid var(--pink-400); }
+.expert { border-left: 3px solid var(--pink-500); }
+.marked { border: 1px solid var(--glass-line); box-shadow: 0 10px 28px rgba(122, 40, 128, .18); }
+.pin-label { background: var(--pink-700); font-weight: 600; }
+.preview-pair img { border: 0; box-shadow: 0 6px 16px rgba(122, 40, 128, .16); }
+.preview-pair figcaption, .repot-note, .preview-note { color: var(--muted); opacity: 1; }
+.spot-result .auto, .sunline { color: var(--pink-700); }
+.scan-ico { background: var(--pink-500); }
+.timeline li::before { background: #fff; border-color: var(--pink-400); }
+.timeline li:not(:last-child)::after { background: rgba(138, 42, 141, .18); }
+.timeline li.today::before { background: var(--pink-500); box-shadow: 0 0 0 4px rgba(181, 51, 181, .18); }
+
+/* ---------- toast ---------- */
+.toast { background: rgba(61, 23, 66, .82); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); font-weight: 600; }
+
+/* ---------- add-ons: progress, sources, My plants, repot booklet ---------- */
+body .progress { border-radius: 20px; }
+body .progress.better { background: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 214, 255, .4)); border-color: var(--glass-line); }
+body .progress.worse { border-color: rgba(138, 42, 141, .4); }
+body .progress .st small, body .xsrc a small, body .g-sub, body .g-card small, body .g-empty, body .g-item small, body .g-last small,
+body .rp-hint { color: var(--muted); }
+body .g-card img { background: rgba(255, 255, 255, .4); }
+body .g-saved { color: var(--pink-700); font-weight: 600; box-shadow: none; }
+body .g-hero { box-shadow: 0 12px 32px rgba(122, 40, 128, .2); }
+body .g-hero .g-cap { background: linear-gradient(transparent, rgba(61, 23, 66, .72)); }
+body .rp-step { border-radius: 22px; box-shadow: var(--glass-shadow); }
+body .rp-art { background: #fff; }
+body .rp-txt { border-top: 1px solid rgba(138, 42, 141, .12); }
+body .rp-n { background: var(--pink-500); border: 2px solid #fff; font-weight: 700; }
+body .rp-box b, body .xsrc .xh, body .progress .ph, body .rp-after b { color: var(--pink-700); font-weight: 650; }
+
+/* Older iPhones without backdrop-filter: make the glass solid enough to read. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: rgba(255, 246, 255, .9); --glass-strong: rgba(255, 255, 255, .95); }
+}

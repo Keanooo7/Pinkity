@@ -45,7 +45,7 @@
   else card.appendChild(box);
 
   const safe = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const SHADES = ["#c2185b", "#ff3d8f", "#ff98c4", "#5c1a3b"];
+  const SHADES = ["#b533b5", "#8a2a8d", "#5e2363", "#3d1742"];
   // Step art when there's no Runware picture: pick by what the step is about.
   const ART = [
     [/mix|soil|substrat|stir/i, "🥣"], [/pot|layer|bottom/i, "🪴"], [/remove|slide|tip|out/i, "🫳"], [/root/i, "✂️"],
@@ -86,7 +86,7 @@
     box.innerHTML = `
       ${g.when_to_repot ? `<div class="rp-when">🗓️ ${safe(g.when_to_repot)}</div>` : ""}
       <div class="rp-row">
-        <div class="rp-box"><b>The pot</b>${safe(g.pot && g.pot.size)}${g.pot && g.pot.type ? `<br>${safe(g.pot.type)}` : ""}${g.pot && g.pot.drainage ? `<br><span style="color:#a0647f">${safe(g.pot.drainage)}</span>` : ""}</div>
+        <div class="rp-box"><b>The pot</b>${safe(g.pot && g.pot.size)}${g.pot && g.pot.type ? `<br>${safe(g.pot.type)}` : ""}${g.pot && g.pot.drainage ? `<br><span style="color:var(--muted, #74467a)">${safe(g.pot.drainage)}</span>` : ""}</div>
         <div class="rp-box"><b>You'll need</b>${(g.tools || []).map(safe).join("<br>")}</div>
       </div>
       ${mix.length ? `<div class="rp-box" style="margin-top:10px"><b>The soil mix</b>
