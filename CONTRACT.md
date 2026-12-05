@@ -108,7 +108,7 @@ All are JSON over HTTP from `app/` to `server/`. Base URL: `http://<alistair's M
 ### plant.preview@1: app → server
 
 - **Call:** `POST /api/preview`. The app calls it when you tap "See it back in the pink".
-- **Input:** `{plant, status}`.
+- **Input:** `{plant, status, image_base64?, image_mime?, aspect?}`. With the photo the server does Runware image-to-image (strength 0.85) so the preview is *their* plant healthy again; without it, the watercolour below.
 - **Output:** `{image_url}`. The server calls Runware `POST https://api.runware.ai/v1` with a one-task array `[{taskType: "imageInference", taskUUID, model: "runware:400@4", positivePrompt: "thriving healthy <plant> in a pot, soft pink watercolor illustration, pink background", width: 768, height: 1024, numberResults: 1}]` and `RUNWARE_API_KEY`; the URL is `data[0].imageURL`. 15 s timeout; errors `{"error"}` with 4xx/5xx, and the app then says "Preview unavailable".
 - **Check:** <a server test that posts the sample with ?demo=1 and gets an image_url>
 

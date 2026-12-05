@@ -290,6 +290,7 @@ function renderResult(entry, fullPhoto) {
   $("ringVal").style.strokeDasharray = `${pct} 100`;
   $("ringPct").innerHTML = `${pct}%<small>sure</small>`;
   $("summary").textContent = d.summary;
+  resetPreview(fullPhoto || entry.thumb);
 
   // marks (diagnose@4): circle where the doctor sees the trouble, on the uncropped photo.
   const marks = Array.isArray(d.marks) ? d.marks : [];
@@ -406,6 +407,53 @@ $("again").onclick = () => {
   show("s-ask");
 };
 $("edit").onclick = () => show("s-ask");
+
+// ---------- plant.preview@1: "Back in the pink" (Runware) ----------
+let previewSrc = "";
+function resetPreview(base64) {
+  previewSrc = base64 || "";
+  $("previewPair").hidden = true;
+  $("previewAfter").removeAttribute("src");
+  $("previewBtn").hidden = false;
+  $("previewBtn").disabled = false;
+  $("previewBtn").textContent = "✨ See it back in the pink";
+  $("previewNote").textContent = "Imagined from your photo with Runware";
+}
+$("previewBtn").onclick = async () => {
+  const d = state.current?.result;
+  if (!previewSrc) return;
+  const btn = $("previewBtn");
+  btn.disabled = true;
+  btn.textContent = "🌱 Growing it back…";
+  try {
+    const img = $("resultPhoto");
+    const aspect = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0.75;
+    const res = await fetch("/api/preview" + (state.demo ? "?demo=1" : ""), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image_base64: previewSrc, image_mime: "image/jpeg", plant: d?.plant, aspect }),
+    });
+    const p = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+    if (!res.ok || !p.image_url) throw new Error(p.error || `HTTP ${res.status}`);
+    await new Promise((ok, bad) => {
+      const after = $("previewAfter");
+      after.onload = ok;
+      after.onerror = () => bad(new Error("image didn't load"));
+      after.src = p.image_url;
+    });
+    $("previewBefore").src = `data:image/jpeg;base64,${previewSrc}`;
+    $("previewPair").hidden = false;
+    btn.hidden = true;
+    $("previewNote").textContent = "Imagined with Runware: what it can look like once you follow today's steps";
+    chime();
+    petals();
+    $("previewCard").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "✨ Try the preview again";
+    toast(`Preview unavailable: ${String(e.message).slice(0, 80)}`);
+  }
+};
 
 // ---------- demo mode: tap the logo 5 times; a single tap goes home ----------
 function renderDemo() {

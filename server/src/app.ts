@@ -4,7 +4,9 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chatJSON, HttpError } from "./llm.ts";
 import { compassName, directSunHours } from "./sun.ts";
-import { demoDiagnosis, demoSpot, demoZone } from "./fixtures.ts";
+import { demoDiagnosis, demoPreview, demoSources, demoSpot, demoZone } from "./fixtures.ts";
+import { previewHealthy } from "./runware.ts";
+import { sources, speak } from "./extras.ts";
 
 const KINDS = ["windowsill", "balcony", "backyard", "indoor"] as const;
 const SUN = ["full", "partial", "shade"] as const;
@@ -28,6 +30,14 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
     else if (route === "GET /api/zone") out = demo ? demoZone : await zone(url.searchParams.get("zip"));
     else if (route === "POST /api/spot") out = demo ? demoSpot : await scanSpot(await readJSON(req));
     else if (route === "POST /api/diagnose") out = demo ? demoDiagnosis : await diagnose(await readJSON(req));
+    else if (route === "POST /api/preview") out = demo ? demoPreview : await previewHealthy(await readJSON(req));
+    else if (route === "GET /api/sources")
+      out = demo ? demoSources : await sources(url.searchParams.get("plant") ?? "", url.searchParams.get("q") ?? "");
+    else if (route === "POST /api/speak") {
+      if (demo) return void res.writeHead(204).end();
+      const mp3 = await speak(await readJSON(req));
+      return void res.writeHead(200, { "content-type": "audio/mpeg", "content-length": mp3.length }).end(mp3);
+    }
     else throw new HttpError(404, `no route ${route}`);
     send(res, 200, out);
   } catch (e) {

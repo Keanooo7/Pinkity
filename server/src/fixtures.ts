@@ -34,3 +34,13 @@ export const demoDiagnosis = {
   ],
   context: { zone: "10a", weather: "Today 61°F / 47°F, partly cloudy" },
 };
+
+// plant.preview@1 demo: a bundled image served from web/.
+export const demoPreview = { image_url: "preview-demo.jpg", plant: "Basil", width: 768, height: 1024 };
+
+// care.sources@1 demo (the contract's sample).
+export const demoSources = {
+  sources: [
+    { title: "Basil diseases and disorders", url: "https://extension.example.edu/basil", snippet: "Yellowing lower leaves on basil are most often caused by overwatering or poor drainage." },
+  ],
+};

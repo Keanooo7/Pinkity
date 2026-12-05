@@ -88,3 +88,29 @@ test("web client is served at /", async () => {
   assert.match(r.headers.get("content-type") ?? "", /text\/html/);
   assert.equal((await fetch(`${base}/../server/.env`)).status === 200, false);
 });
+
+test("plant.preview@1 demo shape", async () => {
+  const d: any = await (await post("/api/preview?demo=1", {})).json();
+  assert.equal(typeof d.image_url, "string");
+  assert.ok(d.width > 0 && d.height > 0);
+});
+
+test("plant.preview@1 size snaps to multiples of 64", async () => {
+  const { sizeFor } = await import("../src/runware.ts");
+  for (const a of [0.75, 1, 1.333, 3, NaN]) {
+    const { width, height } = sizeFor(a);
+    assert.equal(width % 64, 0);
+    assert.equal(height % 64, 0);
+  }
+});
+
+test("voice.speak@1 demo gives 204 or audio", async () => {
+  const r = await post("/api/speak?demo=1", { plant: "Basil", status: "needs_care", text: "Hi, I'm your basil." });
+  assert.ok(r.status === 204 || (r.status === 200 && r.headers.get("content-type") === "audio/mpeg"));
+});
+
+test("care.sources@1 demo shape", async () => {
+  const d: any = await (await fetch(`${base}/api/sources?plant=Basil&q=yellow&demo=1`)).json();
+  assert.ok(Array.isArray(d.sources) && d.sources.length <= 3);
+  for (const s of d.sources) assert.ok(s.title && s.url.startsWith("http") && typeof s.snippet === "string");
+});
