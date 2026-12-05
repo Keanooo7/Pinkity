@@ -66,15 +66,17 @@ async function drawSteps(plant: string, steps: { n: number; picture: string; tit
   const tasks = steps.map((s) => ({
     taskType: "imageInference",
     taskUUID: crypto.randomUUID(),
-    model: process.env.RUNWARE_MODEL ?? "runware:100@1",
+    // Google Imagen 4 via Runware: by far the best at drawing the actual step (tested against FLUX Schnell/Dev, FLUX 1.1 Pro,
+    // Ideogram); ~5 s per picture, all steps in parallel.
+    model: process.env.RUNWARE_REPOT_MODEL ?? "google:4@1",
     // FLUX Schnell ignores negativePrompt (guidance-distilled, per Runware's docs), so keep every word that invites
     // lettering ("manual", "booklet", "step", a caption-like sentence) out of the prompt instead.
     positivePrompt:
       `Wordless flat vector icon-style illustration, single scene, isometric view, simple bold toy-like shapes, thick dark outlines, ` +
       `plain white background, soft pink and green colors, a pair of simple cartoon hands. ` +
       `${s.picture || s.title}, with a small ${plant} plant. Clean blank background, unlabeled objects.`,
-    width: 768,
-    height: 768,
+    width: 1024,
+    height: 1024,
     numberResults: 1,
     outputType: "URL",
     outputFormat: "JPG",
@@ -84,7 +86,7 @@ async function drawSteps(plant: string, steps: { n: number; picture: string; tit
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify(tasks),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(40_000),
     });
     const json: any = await res.json().catch(() => ({}));
     for (const d of Array.isArray(json?.data) ? json.data : []) {
