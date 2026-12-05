@@ -4,7 +4,7 @@ The humans write this together in hour 0. Agents read it and code to it. Any cha
 
 ## What we're building
 
-**In the Pink**: a fully pink consumer mobile app that acts as a plant doctor. Snap a photo of a struggling plant, ask your question ("why are the leaves curling?"), and say where it lives (a windowsill, a balcony, a backyard or indoors) and how much sun it gets. The answer ranks the likely causes, tells you how to check each one in under a minute, and gives you what to do today, using your spot, your zip code's hardiness zone and today's local weather. Plant-ID apps know the plant; we know the plant *and* its situation. Anyone with a sad houseplant or a balcony tomato would use it tomorrow.
+**Pink Thumb**: a fully pink consumer mobile app that acts as a plant doctor. Snap a photo of a struggling plant, ask your question ("why are the leaves curling?"), and say where it lives (a windowsill, a balcony, a backyard or indoors) and how much sun it gets. The answer ranks the likely causes, tells you how to check each one in under a minute, and gives you what to do today, using your spot, your zip code's hardiness zone and today's local weather. Plant-ID apps know the plant; we know the plant *and* its situation. Anyone with a sad houseplant or a balcony tomato would use it tomorrow.
 
 ## The demo (3 minutes)
 

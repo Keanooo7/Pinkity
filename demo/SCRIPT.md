@@ -1,4 +1,4 @@
-# In the Pink: demo script (diagnosis only; the planner was cut at 18:55)
+# Pink Thumb: demo script (diagnosis only; the planner was cut at 18:55)
 
 Props: the demo iPhone with the app open (Safari → `http://<Mac IP>:8787`, or Brendan's `app/`), and a real struggling plant.
 Backup: tap the 🌸 logo 5 times for demo mode (seeded answer, no network), plus a screen recording of one full run.
@@ -8,7 +8,7 @@ Backup: tap the 🌸 logo 5 times for demo mode (seeded answer, no network), plu
 blog posts. Neither knows your plant lives on a cold, overcast balcony."
 
 ## 0:20–0:35 What it is
-"In the Pink is a plant doctor that knows your plant's situation: where it lives, how much sun it gets, your zone and
+"Pink Thumb is a plant doctor that knows your plant's situation: where it lives, how much sun it gets, your zone and
 today's weather. It tells you what to check and what to do today."
 
 ## 0:35–2:15 Live
@@ -28,7 +28,7 @@ today's weather. It tells you what to check and what to do today."
 - "Zone from the zip code, weather from Open-Meteo, so the advice fits today."
 
 ## 2:45–3:00 Close
-"Plant-ID apps know the plant. In the Pink knows its situation."
+"Plant-ID apps know the plant. Pink Thumb knows its situation."
 
 ## If something breaks
 - Network down: tap the logo 5 times for demo mode.

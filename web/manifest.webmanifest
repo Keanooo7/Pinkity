@@ -1,6 +1,6 @@
 {
-  "name": "In the Pink",
-  "short_name": "In the Pink",
+  "name": "Pink Thumb",
+  "short_name": "Pink Thumb",
   "description": "A plant doctor that knows your plant's spot, sun and weather.",
   "start_url": "/",
   "display": "standalone",

@@ -2,7 +2,7 @@
 > brendan: the doctor + result screens in `app/` only. alistair: server is done and live, `web/` is a working fallback.
 > The planner tasks below (B2, B3) are void.
 
-# In the Pink: plan for tonight (written 18:40; submissions close 20:45)
+# Pink Thumb: plan for tonight (written 18:40; submissions close 20:45)
 
 Spec, owners and interfaces live in `CONTRACT.md`. This file is who does what and when.
 

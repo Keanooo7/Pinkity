@@ -1,4 +1,4 @@
-// In the Pink phone client: photo + question + spot → plant.diagnose@2 (CONTRACT.md).
+// Pink Thumb phone client: photo + question + spot → plant.diagnose@2 (CONTRACT.md).
 
 const $ = (id) => document.getElementById(id);
 const HISTORY_KEY = "itp-history";
@@ -340,7 +340,7 @@ $("share").onclick = async () => {
   const text =
     `${cap(d.plant)}: ${STATUS_LABEL[d.status] ?? d.status}\n${d.summary}\n\nDo today:\n` +
     (d.do_today || d.fixes || []).map((t) => `• ${t}`).join("\n") +
-    `\n\nChecked with In the Pink 🌸`;
+    `\n\nChecked with Pink Thumb 🌸`;
   try {
     if (navigator.share) await navigator.share({ title: `My ${d.plant} checkup`, text });
     else {
