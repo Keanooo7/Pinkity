@@ -123,9 +123,10 @@ export async function diagnose(body: any) {
     '"do_today":[""],"see_expert_if":"","marks":[{"x":0.0,"y":0.0,"label":""}],"plan":[{"day":1,"step":""}],"recheck_in_days":7,"health_score":0,"confidence":0.0}. ' +
     "Rank 1–4 likely causes by what is visible in the photo combined with the context: a plant in full sun on a hot day points to heat " +
     "stress before disease; an indoor shade plant points to low light before nutrients. For each cause give one concrete check the " +
-    "owner can do in under a minute. do_today: 1–3 specific actions doable today. status in_the_pink means healthy. summary is one " +
-    "sentence that answers the owner's question directly. If the photo is unclear or not a plant, say so in the summary, ask for a " +
-    "closer photo of the leaves including the undersides, and use low confidence. Never claim certainty you don't have. Don't " +
+    "owner can do in under a minute. do_today: at most 3 items, each a plain action of at most 8 words, no explanation " +
+    "(e.g. \"Skip watering until the topsoil is dry\"). status in_the_pink means healthy. summary is ONE plain sentence of at " +
+    "most 15 words that answers the owner's question directly. If the photo is unclear or not a plant, say so in the summary, " +
+    "and use low confidence. Never claim certainty you don't have. Don't " +
     "recommend pesticides as a first step. confidence is 0–1 overall. marks: 0–3 points on the photo where you see the trouble " +
     "(a yellow leaf, a spot, pests): x and y are the centre as fractions of the image width and height (0,0 = top left), label is " +
     "2–4 words. Only mark what is clearly visible; use [] for a healthy plant. " +
