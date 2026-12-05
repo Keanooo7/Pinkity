@@ -115,6 +115,7 @@
       lastStatus: d.status,
       prevStatus: prevStatus || null,
       thumb: entry.thumb,
+      photo: fullPhoto || p.photo || entry.thumb,
       spot: (entry.ask && entry.ask.spot) || p.spot || null,
       count: (p.count || 0) + 1,
     });
@@ -209,7 +210,7 @@
         ? `<div class="g-grid">${plants
             .map((p) => {
               const trend = p.prevStatus == null ? "" : RANK[p.lastStatus] > RANK[p.prevStatus] ? " · ↑ better" : RANK[p.lastStatus] < RANK[p.prevStatus] ? " · ↓ worse" : "";
-              return `<button class="g-card" data-id="${safe(p.id)}"><img src="${img(p.thumb)}" alt=""><div class="g-body"><b>${safe(p.name)}</b>
+              return `<button class="g-card" data-id="${safe(p.id)}"><img src="${img(p.photo || p.thumb)}" alt=""><div class="g-body"><b>${safe(p.name)}</b>
                 <span class="status ${safe(p.lastStatus)}">${LABEL[p.lastStatus] ?? ""}</span>
                 <small>${p.count || 1} checkup${(p.count || 1) > 1 ? "s" : ""} · ${safe(when(p.lastAt))}${trend}</small></div></button>`;
             })
@@ -217,6 +218,14 @@
         : `<div class="g-empty"><div>🪴</div>No plants yet. Check one and it's saved here.</div>`) +
       `<div class="bar-spacer"></div>`;
     for (const c of listScreen.querySelectorAll(".g-card")) c.onclick = () => openPlant(c.dataset.id);
+    // Plants saved before the plant record kept a full photo: show their newest checkup's full photo instead.
+    for (const p of plants.filter((x) => !x.photo)) {
+      checkupsOf(p.id).then((cs) => {
+        const best = cs.sort((a, b) => b.at - a.at).find((c) => c.photo);
+        const el = best && listScreen.querySelector(`.g-card[data-id="${CSS.escape(p.id)}"] img`);
+        if (el) el.src = img(best.photo);
+      }).catch(() => {});
+    }
     show("s-plants");
   }
 
@@ -234,7 +243,7 @@
       <div class="g-tl">${cs
         .map((c) => {
           const top = (c.result.checks && c.result.checks[0] && c.result.checks[0].cause) || (c.result.causes && c.result.causes[0]) || "";
-          return `<button class="g-item" data-id="${safe(c.id)}"><img src="${img(c.thumb || c.photo)}" alt=""><span>
+          return `<button class="g-item" data-id="${safe(c.id)}"><img src="${img(c.photo || c.thumb)}" alt=""><span>
             <b>${safe(when(c.at))}</b> <span class="status ${safe(c.result.status)}">${LABEL[c.result.status] ?? ""}</span>
             <small>${safe(c.result.summary || "")}</small>${top ? `<small>Main cause: ${safe(top)}</small>` : ""}</span></button>`;
         })
@@ -270,7 +279,7 @@
     recheckId = p.id;
     const name = document.getElementById("plantName");
     if (name) name.value = p.name;
-    last.innerHTML = `<img src="${img(latest ? latest.thumb || latest.photo : p.thumb)}" alt=""><div><b>Re-checking ${safe(p.name.toLowerCase())}</b>
+    last.innerHTML = `<img src="${img(latest ? latest.photo || latest.thumb : p.photo || p.thumb)}" alt=""><div><b>Re-checking ${safe(p.name.toLowerCase())}</b>
       <small>Last time (${safe(when(p.lastAt))}): ${LABEL[p.lastStatus] ?? ""}. Try the same angle so we can compare.</small></div>`;
     last.hidden = false;
     show("s-ask");
