@@ -5,98 +5,131 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ff4f9a">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="In the Pink">
   <title>In the Pink</title>
-  <link rel="icon" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <button class="logo" id="logo" aria-label="In the Pink">🌸 <span>In the Pink</span></button>
+    <button class="logo" id="logo" aria-label="In the Pink, home">🌸 <span>In the Pink</span></button>
     <span class="demo-badge" id="demoBadge" hidden>DEMO</span>
+    <button class="history-btn" id="historyBtn" aria-label="Past checkups" hidden>🕘 <span id="historyCount"></span></button>
   </header>
 
   <main>
+    <!-- Ask -->
     <section class="screen" id="s-ask">
       <h1>What's wrong<br>with my plant?</h1>
-      <p class="lede">Snap it, ask, and get what to check and what to do today, for your exact spot and weather.</p>
+      <p class="lede">Snap it, ask, and get what to check and what to do today, for your plant's exact spot and weather.</p>
 
-      <label class="photo-drop" id="photoDrop">
-        <input type="file" id="photo" accept="image/*" capture="environment" hidden>
-        <img id="preview" alt="" hidden>
-        <span id="photoHint">📷 Take a photo of your plant</span>
-      </label>
-
-      <label class="field">
-        <span>What plant is it?</span>
-        <input id="plantName" placeholder="e.g. Basil" autocomplete="off" list="plantList">
-        <datalist id="plantList">
-          <option value="Basil"><option value="Tomato"><option value="Pepper"><option value="Mint"><option value="Monstera">
-          <option value="Pothos"><option value="Fiddle leaf fig"><option value="Succulent"><option value="Orchid"><option value="Rosemary">
-        </datalist>
-      </label>
-
-      <label class="field">
-        <span>Your question</span>
-        <input id="question" placeholder="Why are the leaves turning yellow?" autocomplete="off">
-      </label>
-      <div class="chips small" id="suggest">
-        <button class="chip">Why are the leaves yellow?</button>
-        <button class="chip">Why are the leaves curling?</button>
-        <button class="chip">Is it overwatered?</button>
-        <button class="chip">What are these spots?</button>
+      <div class="photo-card" id="photoCard">
+        <img id="preview" alt="Your plant" hidden>
+        <div class="photo-empty" id="photoEmpty">
+          <div class="leaf">🪴</div>
+          <div>Start with a photo of the leaves</div>
+        </div>
+        <div class="photo-actions">
+          <label class="photo-btn main"><input type="file" id="photoCam" accept="image/*" capture="environment" hidden>📷 <span id="camLabel">Take photo</span></label>
+          <label class="photo-btn"><input type="file" id="photoLib" accept="image/*" hidden>🖼️ Library</label>
+        </div>
       </div>
 
-      <h3>Where does it live?</h3>
-      <div class="chips" id="kinds">
-        <button class="chip" data-v="windowsill">🪟 Windowsill</button>
-        <button class="chip on" data-v="balcony">🏙️ Balcony</button>
-        <button class="chip" data-v="backyard">🏡 Backyard</button>
-        <button class="chip" data-v="indoor">🛋️ Indoors</button>
-      </div>
-      <h3>How much sun?</h3>
-      <div class="chips" id="suns">
-        <button class="chip" data-v="full">☀️ Full<small>6+ h</small></button>
-        <button class="chip on" data-v="partial">⛅ Partial<small>2–6 h</small></button>
-        <button class="chip" data-v="shade">☁️ Shade<small>indirect</small></button>
-      </div>
-      <label class="field zip">
-        <span>Zip code <small>(for your zone and today's weather)</small></span>
-        <input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="94401" autocomplete="postal-code">
-      </label>
+      <div class="details" id="details">
+        <label class="field">
+          <span>What plant is it?</span>
+          <input id="plantName" placeholder="e.g. Basil" autocomplete="off" autocapitalize="words" list="plantList" enterkeyhint="next">
+          <datalist id="plantList">
+            <option value="Basil"><option value="Tomato"><option value="Pepper"><option value="Mint"><option value="Monstera">
+            <option value="Pothos"><option value="Fiddle leaf fig"><option value="Succulent"><option value="Orchid"><option value="Rosemary">
+          </datalist>
+        </label>
 
-      <button class="primary" id="diagnose" disabled>🩺 Diagnose</button>
+        <label class="field">
+          <span>Your question <small>(optional)</small></span>
+          <input id="question" placeholder="Why are the leaves turning yellow?" autocomplete="off" enterkeyhint="done">
+        </label>
+        <div class="chips scroll" id="suggest">
+          <button class="chip">Why are the leaves yellow?</button>
+          <button class="chip">Why are the leaves curling?</button>
+          <button class="chip">Is it overwatered?</button>
+          <button class="chip">What are these spots?</button>
+          <button class="chip">Why is it drooping?</button>
+        </div>
+
+        <h3>Where does it live?</h3>
+        <div class="seg" id="kinds">
+          <button data-v="windowsill">🪟<span>Window</span></button>
+          <button class="on" data-v="balcony">🏙️<span>Balcony</span></button>
+          <button data-v="backyard">🏡<span>Yard</span></button>
+          <button data-v="indoor">🛋️<span>Indoors</span></button>
+        </div>
+        <h3>How much sun?</h3>
+        <div class="seg" id="suns">
+          <button data-v="full">☀️<span>Full</span><small>6+ h</small></button>
+          <button class="on" data-v="partial">⛅<span>Partial</span><small>2–6 h</small></button>
+          <button data-v="shade">☁️<span>Shade</span><small>indirect</small></button>
+        </div>
+        <label class="field zip">
+          <span>Zip code <small>(adds your zone and today's weather)</small></span>
+          <input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="94401" autocomplete="postal-code" enterkeyhint="done">
+        </label>
+      </div>
+      <div class="bar-spacer"></div>
     </section>
 
+    <!-- Result -->
     <section class="screen" id="s-result" hidden>
-      <div class="result-head">
+      <div class="hero" id="hero">
         <img id="resultPhoto" alt="">
-        <div>
+        <div class="hero-text">
           <span class="status" id="status"></span>
           <h2 id="resultPlant"></h2>
+          <div class="ring" id="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="track"/><circle cx="18" cy="18" r="15.9" class="val" id="ringVal"/></svg><span id="ringPct"></span></div>
         </div>
       </div>
       <p class="answer" id="summary"></p>
       <div class="ctx" id="ctx"></div>
 
-      <h3>Likely causes</h3>
+      <h3>Likely causes <small>most likely first</small></h3>
       <div id="checks"></div>
 
       <h3>Do today</h3>
       <div class="card" id="doToday"></div>
 
       <div class="card expert" id="expert"></div>
-      <div class="conf" id="conf"></div>
 
-      <button class="primary" id="again">📷 Check another plant</button>
-      <button class="ghost" id="edit">← Change the question</button>
+      <div class="row">
+        <button class="ghost" id="share">↗ Share</button>
+        <button class="ghost" id="edit">✎ Edit question</button>
+      </div>
+      <div class="bar-spacer"></div>
+    </section>
+
+    <!-- History -->
+    <section class="screen" id="s-history" hidden>
+      <h2>Past checkups</h2>
+      <div id="historyList"></div>
+      <button class="ghost" id="clearHistory">Clear history</button>
+      <div class="bar-spacer"></div>
     </section>
   </main>
 
-  <div class="loading" id="loading" hidden><div class="bloom">🌸</div><div id="loadingText">Examining your plant…</div></div>
-  <div class="toast" id="toast" hidden></div>
+  <div class="bar" id="bar">
+    <button class="primary" id="diagnose" disabled>🩺 Diagnose</button>
+    <button class="primary" id="again" hidden>📷 Check another plant</button>
+  </div>
+
+  <div class="scan" id="scan" hidden>
+    <div class="scan-photo"><img id="scanImg" alt=""><div class="scan-line"></div></div>
+    <div class="scan-msg" id="scanMsg">Looking at the leaves…</div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="petals" id="petals" aria-hidden="true"></div>
 
   <script src="app.js"></script>
 </body>
