@@ -1,9 +1,10 @@
-// HTTP handlers for CONTRACT.md: zone.lookup@1, plant.diagnose@2. Also serves the web/ fallback client.
+// HTTP handlers for CONTRACT.md: zone.lookup@1, spot.scan@1, plant.diagnose@3. Also serves the web/ fallback client.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chatJSON, HttpError } from "./llm.ts";
-import { demoDiagnosis, demoZone } from "./fixtures.ts";
+import { compassName, directSunHours } from "./sun.ts";
+import { demoDiagnosis, demoSpot, demoZone } from "./fixtures.ts";
 
 const KINDS = ["windowsill", "balcony", "backyard", "indoor"] as const;
 const SUN = ["full", "partial", "shade"] as const;
@@ -25,6 +26,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
     let out: unknown;
     if (route === "GET /api/health") out = { ok: true, live: Boolean(process.env.TRUSTEDROUTER_API_KEY) };
     else if (route === "GET /api/zone") out = demo ? demoZone : await zone(url.searchParams.get("zip"));
+    else if (route === "POST /api/spot") out = demo ? demoSpot : await scanSpot(await readJSON(req));
     else if (route === "POST /api/diagnose") out = demo ? demoDiagnosis : await diagnose(await readJSON(req));
     else throw new HttpError(404, `no route ${route}`);
     send(res, 200, out);
@@ -73,11 +75,11 @@ export async function diagnose(body: any) {
   const plantName = str(body?.plant_name).trim();
   const image = str(body?.image_base64).replace(/^data:[^,]*,/, "");
   const mime = body?.image_mime === "image/png" ? "image/png" : "image/jpeg";
-  if (!plantName) throw new HttpError(400, "plant_name is required");
   if (image.length < 100) throw new HttpError(400, "image_base64 is required");
   const question = str(body?.question).trim().slice(0, 300);
   const kind = (KINDS as readonly string[]).includes(body?.spot?.kind) ? body.spot.kind : undefined;
   const sun = (SUN as readonly string[]).includes(body?.spot?.sun) ? body.spot.sun : undefined;
+  const spotNotes = str(body?.spot?.notes).trim().slice(0, 400);
   const zip = /^\d{5}$/.test(str(body?.zip)) ? str(body.zip) : undefined;
 
   // Zone and weather are context only: any failure just leaves them out.
@@ -90,6 +92,7 @@ export async function diagnose(body: any) {
     sun ? `in ${sun === "full" ? "full sun (6+ h direct)" : sun === "partial" ? "partial sun (2–6 h)" : "shade (indirect light only)"}` : "",
     place ? `in USDA zone ${place.zone}` : "",
     weather ? `Local weather: ${weather}` : "",
+    spotNotes ? `From a photo of its surroundings: ${spotNotes}` : "",
   ].filter(Boolean).join(", ");
 
   const system =
@@ -104,7 +107,9 @@ export async function diagnose(body: any) {
     "closer photo of the leaves including the undersides, and use low confidence. Never claim certainty you don't have. Don't " +
     "recommend pesticides as a first step. confidence is 0–1 overall.";
   const prompt =
-    `The owner says this is their ${plantName}.` +
+    (plantName
+      ? `The owner says this is their ${plantName}.`
+      : "The owner doesn't know what plant this is: identify it from the photo (common name) and put it in `plant`.") +
     (question ? ` Their question: "${question}".` : "") +
     (situation ? ` ${situation}.` : "");
   const raw = await chatJSON(process.env.DIAGNOSE_MODEL ?? "openai/gpt-5.4-mini", system, [
@@ -123,7 +128,7 @@ export async function diagnose(body: any) {
   const doToday = arr(raw.do_today).map(str).filter(Boolean).slice(0, 3);
   const confidence = Number(raw.confidence);
   return {
-    plant: str(raw.plant) || plantName,
+    plant: str(raw.plant) || plantName || "Unknown plant",
     status: (STATUSES as readonly string[]).includes(raw.status) ? raw.status : "needs_care",
     summary: str(raw.summary),
     // @1 fields, derived so older clients keep working.
@@ -134,6 +139,55 @@ export async function diagnose(body: any) {
     do_today: doToday,
     see_expert_if: str(raw.see_expert_if),
     context,
+  };
+}
+
+// spot.scan@1: a photo of where the plant lives (+ optional compass heading, tilt and zip) → spot kind, sun level, hazards.
+export async function scanSpot(body: any) {
+  const image = str(body?.image_base64).replace(/^data:[^,]*,/, "");
+  const mime = body?.image_mime === "image/png" ? "image/png" : "image/jpeg";
+  if (image.length < 100) throw new HttpError(400, "image_base64 is required");
+  const heading = Number.isFinite(Number(body?.heading)) && body?.heading !== null && body?.heading !== "" ? ((Number(body.heading) % 360) + 360) % 360 : undefined;
+  const pitch = Number.isFinite(Number(body?.pitch)) && body?.pitch !== null && body?.pitch !== "" ? Math.max(-90, Math.min(90, Number(body.pitch))) : undefined;
+  const zip = /^\d{5}$/.test(str(body?.zip)) ? str(body.zip) : undefined;
+
+  // Sun path for the direction the camera faced, at this zip's latitude, today.
+  const place = zip ? await lookupZip(zip).catch(() => undefined) : undefined;
+  const lat = Number(place?.lat ?? 37.5); // no zip: assume the Bay Area rather than skip the estimate
+  const sun = heading === undefined ? undefined : directSunHours(lat, heading);
+  const facing = heading === undefined ? null : { heading: Math.round(heading), compass: compassName(heading) };
+
+  const geometry = [
+    facing ? `The camera was pointing ${facing.compass} (${facing.heading}° from north), toward where the light comes from.` : "",
+    pitch !== undefined ? `It was tilted ${Math.abs(Math.round(pitch))}° ${pitch >= 0 ? "up" : "down"} from level.` : "",
+    sun ? `Sun-path model for that direction at latitude ${lat.toFixed(1)} today: about ${sun.hours} h of direct sun (${sun.window ?? "none"}), sun peaks at ${sun.peak_altitude}° high. Reduce this for anything you see blocking it (buildings, trees, overhangs, frosted glass, depth into the room).` : "",
+  ].filter(Boolean).join(" ");
+
+  const system =
+    "You assess where a houseplant or garden plant lives from a photo of its surroundings. Reply with JSON only, exactly: " +
+    '{"kind":"windowsill|balcony|backyard|indoor","sun":"full|partial|shade","direct_sun_hours":0,"light_summary":"","hazards":[""],"notes":"","confidence":0.0}. ' +
+    "sun: full = 6+ h direct sun, partial = about 2–6 h, shade = indirect light only. Judge from windows, their size, " +
+    "shadows, sky, walls, overhangs and indoor depth, and use the sun-path model if given. direct_sun_hours is your final " +
+    "estimate after obstructions. light_summary is one short sentence a gardener would say (mention the direction if known). " +
+    "hazards: 0–3 concrete risks you can actually see (a heater or vent nearby, cold glass, a draughty door, no drainage, a " +
+    "dark corner, harsh afternoon sun, reflected heat off walls). notes: one sentence that combines light and hazards, " +
+    "written as context for a plant doctor. If the photo doesn't show a place, say so in light_summary and use low confidence.";
+  const raw = await chatJSON(process.env.DIAGNOSE_MODEL ?? "openai/gpt-5.4-mini", system, [
+    { type: "text", text: `Where does the plant live, and how much light does it get? ${geometry}`.trim() },
+    { type: "image_url", image_url: { url: `data:${mime};base64,${image}` } },
+  ], 900);
+  const confidence = Number(raw.confidence);
+  const hours = Number(raw.direct_sun_hours);
+  return {
+    kind: (KINDS as readonly string[]).includes(raw.kind) ? raw.kind : "indoor",
+    sun: (SUN as readonly string[]).includes(raw.sun) ? raw.sun : "partial",
+    direct_sun_hours: Number.isFinite(hours) ? Math.max(0, Math.min(14, Math.round(hours * 2) / 2)) : null,
+    light_summary: str(raw.light_summary),
+    hazards: arr(raw.hazards).map(str).filter(Boolean).slice(0, 3),
+    notes: str(raw.notes),
+    confidence: Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : 0.5,
+    facing,
+    sun_path: sun ? { hours: sun.hours, window: sun.window, peak_altitude: sun.peak_altitude } : null,
   };
 }
 

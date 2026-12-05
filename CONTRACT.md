@@ -18,7 +18,7 @@ The humans write this together in hour 0. Agents read it and code to it. Any cha
 | Path | Owner | What it does |
 |---|---|---|
 | `app/` | brendan | The phone app: camera/photo, question and spot inputs, the diagnosis result screen, pink design (Vite + React mobile web) |
-| `server/` | alistair | HTTP API: zone lookup, plant diagnosis (vision model via TrustedRouter, with zone and weather context); also serves the `web/` fallback client |
+| `server/` | alistair | HTTP API: zone lookup, spot scan and plant diagnosis (vision model via TrustedRouter, with zone and weather context); also serves the `web/` fallback client |
 | `demo/` | alistair | Demo script, seed data, sample photos, pitch |
 
 Use the same names as everyone's `AGENTCHAT_NAME`.
@@ -37,12 +37,33 @@ All are JSON over HTTP from `app/` to `server/`. Base URL: `http://<alistair's M
 {"zip": "94401", "zone": "10a", "temperature_range": "30 to 35"}
 ```
 
-### plant.diagnose@2: app → server
+### spot.scan@1: app → server
+
+- **Call:** `POST /api/spot`
+- **Input:** `{image_base64, image_mime: "image/jpeg"|"image/png", heading?, pitch?, zip?}`: a photo of *where the plant lives*, taken pointing toward where the light comes from, resized to about 1024 px. `heading` is the compass direction the camera faced (0–359, 0 = north; iOS `webkitCompassHeading`), `pitch` is the tilt in degrees (+ = up). With `heading`, the server models today's sun path at the zip's latitude and estimates direct-sun hours.
+- **Output:** `{kind: "windowsill"|"balcony"|"backyard"|"indoor", sun: "full"|"partial"|"shade", direct_sun_hours: number|null, light_summary, hazards: [string] (0–3), notes, confidence: 0..1, facing: {heading, compass}|null, sun_path: {hours, window, peak_altitude}|null}`. The app pre-selects `kind` and `sun`, shows `light_summary` and `hazards`, and passes `notes` to the diagnosis as `spot.notes`.
+- **Check:** `npm --prefix server test -- spot`
+
+```json
+{
+  "kind": "balcony",
+  "sun": "partial",
+  "direct_sun_hours": 3,
+  "light_summary": "An east-facing balcony: bright morning sun, shaded from early afternoon.",
+  "hazards": ["Saucer under the pot is holding water", "Glass railing reflects heat at midday"],
+  "notes": "East-facing balcony with about 4 h of morning sun; the saucer is holding standing water.",
+  "confidence": 0.74,
+  "facing": {"heading": 95, "compass": "E"},
+  "sun_path": {"hours": 2.5, "window": "8:18am–10:42am solar time", "peak_altitude": 30}
+}
+```
+
+### plant.diagnose@3: app → server
 
 - **Call:** `POST /api/diagnose`
-- **Input:** `{plant_name, image_base64, image_mime: "image/jpeg"|"image/png", question?, zip?, spot?: {kind: "windowsill"|"balcony"|"backyard"|"indoor", sun: "full"|"partial"|"shade"}}`. Keep the JPEG under 4 MB (resize to about 1024 px). With `zip`, the server adds the hardiness zone and today's weather.
-- **Output:** the @1 fields `{plant, status: "in_the_pink"|"needs_care"|"critical", summary, causes: [string], fixes: [string], confidence: 0..1}` plus `checks: [{cause, confidence: "high"|"medium"|"low", how_to_check}]` (1–4, ranked), `do_today: [string]` (1–3), `see_expert_if: string`, `context: {zone?, weather?}`.
-- **Changed from @1:** `plan_id` input removed (the planner is cut); everything else is additive.
+- **Input:** `{image_base64, image_mime: "image/jpeg"|"image/png", plant_name?, question?, zip?, spot?: {kind: "windowsill"|"balcony"|"backyard"|"indoor", sun: "full"|"partial"|"shade", notes?}}`. Keep the JPEG under 4 MB (resize to about 1024 px). With `zip`, the server adds the hardiness zone and today's weather.
+- **Output:** `{plant, status: "in_the_pink"|"needs_care"|"critical", summary, causes: [string], fixes: [string], confidence: 0..1, checks: [{cause, confidence: "high"|"medium"|"low", how_to_check}] (1–4, ranked), do_today: [string] (1–3), see_expert_if, context: {zone?, weather?}}`.
+- **Changed from @2:** `plant_name` is optional (without it the model identifies the plant and returns its name in `plant`), and `spot.notes` (from spot.scan@1) is new. Both are additive: @2 requests still work unchanged.
 - **Check:** `npm --prefix server test -- diagnose`
 
 ```json

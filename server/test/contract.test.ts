@@ -30,7 +30,7 @@ test("zone.lookup@1 rejects a bad zip", async () => {
   assert.ok((await r.json()).error);
 });
 
-test("plant.diagnose@2 demo shape", async () => {
+test("plant.diagnose@3 demo shape", async () => {
   const r = await post("/api/diagnose?demo=1", {});
   assert.equal(r.status, 200);
   const d = await r.json();
@@ -52,7 +52,30 @@ test("garden.plan is gone", async () => {
   assert.equal((await post("/api/plan?demo=1", {})).status, 404);
 });
 
-test("plant.diagnose@2 requires a photo", async () => {
+test("spot.scan@1 demo shape", async () => {
+  const r = await post("/api/spot?demo=1", {});
+  assert.equal(r.status, 200);
+  const d = await r.json();
+  assert.ok(["windowsill", "balcony", "backyard", "indoor"].includes(d.kind));
+  assert.ok(["full", "partial", "shade"].includes(d.sun));
+  assert.equal(typeof d.light_summary, "string");
+  assert.ok(Array.isArray(d.hazards));
+  assert.equal(typeof d.notes, "string");
+  assert.ok(d.confidence >= 0 && d.confidence <= 1);
+  assert.ok("facing" in d && "sun_path" in d && "direct_sun_hours" in d);
+});
+
+test("spot.scan@1 sun path: south beats north in December", async () => {
+  const { directSunHours } = await import("../src/sun.ts");
+  const dec = new Date("2026-12-04T12:00:00Z");
+  assert.ok(directSunHours(37.6, 180, dec).hours > directSunHours(37.6, 0, dec).hours);
+});
+
+test("spot.scan@1 requires a photo", async () => {
+  assert.equal((await post("/api/spot", {})).status, 400);
+});
+
+test("plant.diagnose@3 requires a photo", async () => {
   const r = await post("/api/diagnose", { plant_name: "Basil" });
   assert.equal(r.status, 400);
 });

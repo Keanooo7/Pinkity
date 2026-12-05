@@ -5,6 +5,11 @@ const HISTORY_KEY = "itp-history";
 const state = {
   demo: new URLSearchParams(location.search).get("demo") === "1" || localStorage.getItem("itp-demo") === "1",
   photo: null, // { base64, mime, thumb }
+  spotNotes: "", // from spot.scan@1, passed to the diagnosis
+  heading: null, // compass direction the camera faces (0 = N), from the sensor or the picker
+  pitch: null,
+  liveCompass: false,
+  manualHeading: false,
   kind: localStorage.getItem("itp-kind") || "balcony",
   sun: localStorage.getItem("itp-sun") || "partial",
   screen: "s-ask",
@@ -88,9 +93,8 @@ for (const c of document.querySelectorAll("#suggest .chip"))
 $("question").addEventListener("input", () => document.querySelectorAll("#suggest .chip").forEach((o) => o.classList.remove("on")));
 
 function updateButton() {
-  const ready = !!(state.photo && $("plantName").value.trim());
-  $("diagnose").disabled = !ready;
-  $("diagnose").textContent = !state.photo ? "📷 Add a photo first" : !$("plantName").value.trim() ? "✏️ Name the plant" : "🩺 Diagnose";
+  $("diagnose").disabled = !state.photo;
+  $("diagnose").textContent = !state.photo ? "📷 Add a photo first" : "🩺 Diagnose";
 }
 $("plantName").addEventListener("input", updateButton);
 for (const id of ["plantName", "question", "zip"])
@@ -112,7 +116,6 @@ async function onPhoto(e) {
     toast("Couldn't read that photo. Try another one.");
   }
   updateButton();
-  if (!$("plantName").value) setTimeout(() => $("plantName").focus(), 150);
 }
 $("photoCam").addEventListener("change", onPhoto);
 $("photoLib").addEventListener("change", onPhoto);
@@ -140,6 +143,95 @@ function resizeToJpeg(file, max) {
   });
 }
 
+// ---------- compass: which way the light comes from ----------
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const compassName = (h) => COMPASS[Math.round((((h % 360) + 360) % 360) / 45) % 8];
+function paintCompass() {
+  const name = state.heading == null ? null : compassName(state.heading);
+  document.querySelectorAll("#compass .chip").forEach((c) => c.classList.toggle("on", c.textContent === name));
+  $("facingLive").textContent = state.heading == null ? "" : `${name} ${Math.round(state.heading)}°${state.liveCompass ? " · live" : ""}`;
+}
+for (const c of document.querySelectorAll("#compass .chip"))
+  c.onclick = () => {
+    state.manualHeading = true;
+    state.liveCompass = false;
+    state.heading = Number(c.dataset.h);
+    state.pitch = null;
+    paintCompass();
+  };
+
+// iPhone gives the compass only after a tap and only on HTTPS (the installed app); elsewhere the picker is the fallback.
+let compassOn = false;
+function startCompass() {
+  if (compassOn || typeof DeviceOrientationEvent === "undefined") return;
+  compassOn = true;
+  const listen = () => {
+    const on = (e) => {
+      const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? (360 - e.alpha) % 360 : null);
+      if (h == null || Number.isNaN(h)) return;
+      if (state.manualHeading) return; // a manual pick wins over the sensor
+      state.liveCompass = true;
+      state.heading = h;
+      state.pitch = e.beta != null ? Math.round(e.beta - 90) : null; // upright phone = 0, tilted back = up
+      paintCompass();
+    };
+    window.addEventListener("deviceorientationabsolute", on);
+    window.addEventListener("deviceorientation", on);
+  };
+  const req = DeviceOrientationEvent.requestPermission;
+  if (typeof req === "function") req.call(DeviceOrientationEvent).then((p) => p === "granted" && listen()).catch(() => {});
+  else listen();
+}
+$("spotScan").addEventListener("pointerdown", startCompass, { once: false });
+
+// ---------- spot scan (spot.scan@1) ----------
+$("spotPhoto").addEventListener("change", async (e) => {
+  // Freeze the direction from when the camera opened, before the phone moved.
+  const heading = state.heading, pitch = state.pitch;
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  const box = $("spotResult");
+  let img;
+  try {
+    img = await resizeToJpeg(file, 1024);
+  } catch {
+    return toast("Couldn't read that photo. Try another one.");
+  }
+  box.hidden = false;
+  box.className = "spot-result loading";
+  box.innerHTML = `<img src="data:image/jpeg;base64,${img.thumb}" alt=""><div><b>Reading the light…</b><small>Looking at windows, shadows and what's nearby</small></div>`;
+  try {
+    const res = await fetch("/api/spot" + (state.demo ? "?demo=1" : ""), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        image_base64: img.base64,
+        image_mime: img.mime,
+        heading: heading ?? undefined,
+        pitch: pitch ?? undefined,
+        zip: /^\d{5}$/.test($("zip").value.trim()) ? $("zip").value.trim() : undefined,
+      }),
+    });
+    const d = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+    if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+    state.kind = d.kind;
+    state.sun = d.sun;
+    state.spotNotes = d.notes || d.light_summary || "";
+    for (const id of ["kinds", "suns"]) document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === state[id === "kinds" ? "kind" : "sun"]));
+    box.className = "spot-result";
+    box.innerHTML = `<img src="data:image/jpeg;base64,${img.thumb}" alt="">
+      <div><b>☀️ ${esc(d.light_summary)}</b>
+      ${d.direct_sun_hours != null ? `<div class="sunline">≈ ${d.direct_sun_hours} h direct sun today${d.facing ? ` · facing ${esc(d.facing.compass)}` : ""}${d.sun_path?.window ? ` · ${esc(d.sun_path.window)}` : ""}</div>` : ""}
+      ${d.hazards.length ? `<div class="hazards">${d.hazards.map((h) => `<span>⚠️ ${esc(h)}</span>`).join("")}</div>` : `<small>No hazards spotted.</small>`}
+      <small class="auto">Spot and sun set below · ${Math.round(d.confidence * 100)}% sure</small></div>`;
+    chime();
+  } catch (err) {
+    box.hidden = true;
+    toast(`Couldn't scan the spot: ${err.message.slice(0, 80)}`);
+  }
+});
+
 // ---------- diagnose ----------
 const SCAN_MSGS = ["Looking at the leaves…", "Checking colour and spots…", "Reading today's weather…", "Thinking about its spot…", "Writing your plan for today…"];
 
@@ -149,10 +241,10 @@ $("diagnose").onclick = async () => {
   if (zip && !/^\d{5}$/.test(zip)) return toast("Zip code should be 5 digits");
   localStorage.setItem("itp-zip", zip);
   const ask = {
-    plant_name: $("plantName").value.trim(),
+    plant_name: $("plantName").value.trim() || undefined,
     question: $("question").value.trim() || undefined,
     zip: zip || undefined,
-    spot: { kind: state.kind, sun: state.sun },
+    spot: { kind: state.kind, sun: state.sun, notes: state.spotNotes || undefined },
   };
 
   $("scanImg").src = `data:image/jpeg;base64,${state.photo.base64}`;
@@ -296,6 +388,8 @@ $("again").onclick = () => {
   $("camLabel").textContent = "Take photo";
   $("plantName").value = "";
   $("question").value = "";
+  state.spotNotes = "";
+  $("spotResult").hidden = true;
   document.querySelectorAll("#suggest .chip").forEach((o) => o.classList.remove("on"));
   updateButton();
   show("s-ask");

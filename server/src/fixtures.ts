@@ -2,6 +2,18 @@
 
 export const demoZone = { zip: "94401", zone: "10a", temperature_range: "30 to 35" };
 
+export const demoSpot = {
+  kind: "balcony",
+  sun: "partial",
+  direct_sun_hours: 3,
+  light_summary: "An east-facing balcony: bright morning sun, shaded from early afternoon.",
+  hazards: ["Saucer under the pot is holding water", "Glass railing reflects heat at midday"],
+  notes: "East-facing balcony with about 4 h of morning sun; the saucer is holding standing water.",
+  confidence: 0.74,
+  facing: { heading: 95, compass: "E" },
+  sun_path: { hours: 2.5, window: "8:18am–10:42am solar time", peak_altitude: 30 },
+};
+
 export const demoDiagnosis = {
   plant: "Basil",
   status: "needs_care",

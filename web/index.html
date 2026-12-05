@@ -41,8 +41,8 @@
 
       <div class="details" id="details">
         <label class="field">
-          <span>What plant is it?</span>
-          <input id="plantName" placeholder="e.g. Basil" autocomplete="off" autocapitalize="words" list="plantList" enterkeyhint="next">
+          <span>What plant is it? <small>(optional: we'll identify it)</small></span>
+          <input id="plantName" placeholder="Not sure? Leave it blank" autocomplete="off" autocapitalize="words" list="plantList" enterkeyhint="next">
           <datalist id="plantList">
             <option value="Basil"><option value="Tomato"><option value="Pepper"><option value="Mint"><option value="Monstera">
             <option value="Pothos"><option value="Fiddle leaf fig"><option value="Succulent"><option value="Orchid"><option value="Rosemary">
@@ -61,6 +61,22 @@
           <button class="chip">Why is it drooping?</button>
         </div>
 
+        <div class="spot-scan" id="spotScan">
+          <label class="scan-btn"><input type="file" id="spotPhoto" accept="image/*" capture="environment" hidden>
+            <span class="scan-ico">🔭</span>
+            <span><b>Scan its spot</b><small>Point at the window or sky the light comes from and snap. We use the photo, your compass direction and today's sun path.</small></span>
+          </label>
+          <div class="facing">
+            <span class="facing-label">🧭 Light comes from <b id="facingLive"></b></span>
+            <div class="chips scroll compass" id="compass">
+              <button class="chip" data-h="0">N</button><button class="chip" data-h="45">NE</button>
+              <button class="chip" data-h="90">E</button><button class="chip" data-h="135">SE</button>
+              <button class="chip" data-h="180">S</button><button class="chip" data-h="225">SW</button>
+              <button class="chip" data-h="270">W</button><button class="chip" data-h="315">NW</button>
+            </div>
+          </div>
+          <div class="spot-result" id="spotResult" hidden></div>
+        </div>
         <h3>Where does it live?</h3>
         <div class="seg" id="kinds">
           <button data-v="windowsill">🪟<span>Window</span></button>
