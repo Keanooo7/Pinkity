@@ -1,0 +1,265 @@
+// My plants: a photo journal of every plant you've checked, kept on this phone (IndexedDB, no account, no cloud).
+// Every diagnosis is filed under its plant with the full photo, so you can open a plant, scroll its checkups, and
+// re-check it later (the next diagnosis compares against the last one, see progress.js).
+// Inspired by Gardenize / GrowNotes (per-plant journal) and PlantReel (same-angle re-check photos).
+// Loaded after app.js and wraps renderResult; app.js is untouched. Replaces the header's "Past checkups" button.
+(function () {
+  if (typeof renderResult !== "function" || !window.indexedDB) return;
+
+  // ---------- storage ----------
+  const DB = "itp-garden";
+  let dbp = null;
+  function db() {
+    if (!dbp)
+      dbp = new Promise((ok, bad) => {
+        const r = indexedDB.open(DB, 1);
+        r.onupgradeneeded = () => {
+          const d = r.result;
+          d.createObjectStore("plants", { keyPath: "id" });
+          const c = d.createObjectStore("checkups", { keyPath: "id" });
+          c.createIndex("plantId", "plantId");
+        };
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => bad(r.error);
+      });
+    return dbp;
+  }
+  async function tx(store, mode, fn) {
+    const d = await db();
+    return new Promise((ok, bad) => {
+      const t = d.transaction(store, mode);
+      const out = fn(t.objectStore(store));
+      t.oncomplete = () => ok(out && "result" in out ? out.result : out);
+      t.onerror = () => bad(t.error);
+    });
+  }
+  const allPlants = () => tx("plants", "readonly", (s) => s.getAll());
+  const putPlant = (p) => tx("plants", "readwrite", (s) => s.put(p));
+  const putCheckup = (c) => tx("checkups", "readwrite", (s) => s.put(c));
+  const checkupsOf = (plantId) => tx("checkups", "readonly", (s) => s.index("plantId").getAll(plantId));
+  async function removePlant(id) {
+    const cs = await checkupsOf(id);
+    await tx("checkups", "readwrite", (s) => cs.forEach((c) => s.delete(c.id)));
+    await tx("plants", "readwrite", (s) => s.delete(id));
+  }
+
+  // ---------- helpers ----------
+  const RANK = { critical: 0, needs_care: 1, in_the_pink: 2 };
+  const LABEL = { in_the_pink: "🌸 In the pink", needs_care: "🩹 Needs care", critical: "🚨 Critical" };
+  const safe = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const title = (s) => { const t = String(s || "").trim(); return t ? t[0].toUpperCase() + t.slice(1) : "Plant"; };
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L} ]/gu, " ").replace(/\s+/g, " ").trim();
+  const when = (t) => (typeof ago === "function" ? ago(t) : new Date(t).toLocaleDateString());
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const img = (b64) => (b64 ? `data:image/jpeg;base64,${b64}` : "");
+  let recheckId = null; // set by "Re-check": the next diagnosis is filed under this plant whatever it's called
+
+  async function fileCheckup(entry, fullPhoto) {
+    const d = entry.result || {};
+    const typed = norm(entry.ask && entry.ask.plant_name);
+    const named = norm(d.plant);
+    const plants = await allPlants();
+    let p = recheckId && plants.find((x) => x.id === recheckId);
+    if (!p)
+      p = plants.find((x) => {
+        const n = norm(x.name);
+        return [typed, named].some((m) => m && m !== "unknown plant" && (m === n || m.includes(n) || n.includes(m)));
+      });
+    const rawTyped = String((entry.ask && entry.ask.plant_name) || "").trim();
+    if (!p) p = { id: uid(), name: title(typed && typed !== "unknown plant" ? rawTyped : d.plant || "My plant"), createdAt: entry.at };
+    const prevStatus = p.lastStatus;
+    Object.assign(p, {
+      lastAt: entry.at,
+      lastStatus: d.status,
+      prevStatus: prevStatus || null,
+      thumb: entry.thumb,
+      spot: (entry.ask && entry.ask.spot) || p.spot || null,
+      count: (p.count || 0) + 1,
+    });
+    await putPlant(p);
+    await putCheckup({ id: uid(), plantId: p.id, at: entry.at, ask: entry.ask || {}, thumb: entry.thumb, photo: fullPhoto || entry.thumb, result: d });
+    recheckId = null;
+    return p;
+  }
+
+  // ---------- styles + screens ----------
+  const style = document.createElement("style");
+  style.textContent = `
+    #historyBtn { display: none !important; }
+    .plants-btn { border: 2px solid var(--pink-300, #ff98c4); background: rgba(255,255,255,.7); border-radius: 999px; padding: 6px 12px;
+      min-height: 40px; font: inherit; font-weight: 700; color: var(--pink-700, #c2185b); }
+    .g-sub { color: #a0647f; margin: -6px 0 14px; }
+    .g-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .g-card { border: 0; padding: 0; text-align: left; background: #fff; border-radius: 20px; overflow: hidden; font: inherit; color: inherit;
+      box-shadow: 0 6px 18px rgba(194, 24, 91, .1); cursor: pointer; }
+    .g-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--pink-100, #ffe1ee); }
+    .g-card .g-body { padding: 10px 12px 12px; }
+    .g-card b { display: block; font-size: 16px; color: var(--pink-900, #5c1a3b); }
+    .g-card small { display: block; color: #a0647f; font-size: 12px; margin-top: 4px; }
+    .g-card .status { font-size: 11px; padding: 4px 8px; margin-top: 6px; }
+    .g-empty { text-align: center; padding: 36px 16px; color: #a0647f; }
+    .g-empty div { font-size: 54px; }
+    .g-hero { position: relative; border-radius: 24px; overflow: hidden; }
+    .g-hero img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+    .g-hero .g-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px; color: #fff;
+      background: linear-gradient(transparent, rgba(92, 26, 59, .75)); }
+    .g-hero h2 { margin: 6px 0 0; color: #fff; }
+    .g-recheck { width: 100%; margin: 14px 0 6px; }
+    .g-tl { margin-top: 10px; }
+    .g-item { display: flex; gap: 12px; width: 100%; border: 0; text-align: left; background: #fff; border-radius: 18px; padding: 10px;
+      margin-top: 10px; font: inherit; color: inherit; box-shadow: 0 4px 12px rgba(194, 24, 91, .07); cursor: pointer; }
+    .g-item img { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; flex: none; }
+    .g-item b { display: block; color: var(--pink-900, #5c1a3b); }
+    .g-item small { display: block; color: #a0647f; font-size: 12px; margin-top: 3px; line-height: 1.35; }
+    .g-item .status { font-size: 11px; padding: 3px 8px; }
+    .g-saved { display: none; align-items: center; gap: 10px; width: 100%; border: 1.5px dashed var(--pink-300, #ff98c4); background: #fff7fb;
+      border-radius: 16px; padding: 10px 12px; margin: 4px 0 12px; font: inherit; color: var(--pink-700, #c2185b); font-weight: 700; text-align: left; cursor: pointer; }
+    .g-saved.on { display: flex; }
+    .g-last { display: flex; gap: 12px; align-items: center; background: #fff; border: 1.5px solid var(--pink-200, #ffc2dd); border-radius: 18px;
+      padding: 10px 12px; margin: 0 0 12px; }
+    .g-last img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; }
+    .g-last small { display: block; color: #a0647f; }
+    .g-remove { margin-top: 18px; width: 100%; }`;
+  document.head.appendChild(style);
+
+  const main = document.querySelector("main");
+  const listScreen = document.createElement("section");
+  listScreen.className = "screen";
+  listScreen.id = "s-plants";
+  listScreen.hidden = true;
+  const plantScreen = document.createElement("section");
+  plantScreen.className = "screen";
+  plantScreen.id = "s-plant";
+  plantScreen.hidden = true;
+  main.append(listScreen, plantScreen);
+
+  // header button: 🪴 My plants (N)
+  const hb = document.getElementById("historyBtn");
+  const btn = document.createElement("button");
+  btn.className = "plants-btn";
+  btn.setAttribute("aria-label", "My plants");
+  btn.hidden = true;
+  if (hb) hb.after(btn);
+  btn.onclick = () => openList();
+  async function refreshBtn() {
+    const n = (await allPlants()).length;
+    btn.hidden = n === 0;
+    btn.textContent = `🪴 ${n}`;
+  }
+
+  // "Saved to My plants" chip on the result, and the "last time" banner on the ask screen
+  const saved = document.createElement("button");
+  saved.className = "g-saved";
+  const progressEl = document.getElementById("progress") || document.getElementById("summary");
+  if (progressEl) progressEl.after(saved);
+  const last = document.createElement("div");
+  last.className = "g-last";
+  last.hidden = true;
+  const photoCard = document.getElementById("photoCard");
+  if (photoCard) photoCard.before(last);
+
+  async function openList() {
+    const plants = (await allPlants()).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+    listScreen.innerHTML =
+      `<h2>My plants</h2><p class="g-sub">Every plant you've checked, with its photos, saved on this phone.</p>` +
+      (plants.length
+        ? `<div class="g-grid">${plants
+            .map((p) => {
+              const trend = p.prevStatus == null ? "" : RANK[p.lastStatus] > RANK[p.prevStatus] ? " · ↑ better" : RANK[p.lastStatus] < RANK[p.prevStatus] ? " · ↓ worse" : "";
+              return `<button class="g-card" data-id="${safe(p.id)}"><img src="${img(p.thumb)}" alt=""><div class="g-body"><b>${safe(p.name)}</b>
+                <span class="status ${safe(p.lastStatus)}">${LABEL[p.lastStatus] ?? ""}</span>
+                <small>${p.count || 1} checkup${(p.count || 1) > 1 ? "s" : ""} · ${safe(when(p.lastAt))}${trend}</small></div></button>`;
+            })
+            .join("")}</div>`
+        : `<div class="g-empty"><div>🪴</div>No plants yet. Check one and it's saved here.</div>`) +
+      `<div class="bar-spacer"></div>`;
+    for (const c of listScreen.querySelectorAll(".g-card")) c.onclick = () => openPlant(c.dataset.id);
+    show("s-plants");
+  }
+
+  async function openPlant(id) {
+    const p = (await allPlants()).find((x) => x.id === id);
+    if (!p) return openList();
+    const cs = (await checkupsOf(id)).sort((a, b) => b.at - a.at);
+    const latest = cs[0];
+    plantScreen.innerHTML = `
+      <div class="g-hero"><img src="${img(latest ? latest.photo : p.thumb)}" alt="">
+        <div class="g-cap"><span class="status ${safe(p.lastStatus)}">${LABEL[p.lastStatus] ?? ""}</span><h2>${safe(p.name)}</h2>
+        <small>${cs.length} checkup${cs.length === 1 ? "" : "s"} since ${safe(new Date(p.createdAt).toLocaleDateString())}</small></div></div>
+      <button class="primary g-recheck" id="gRecheck">📷 Re-check ${safe(p.name.toLowerCase())}</button>
+      <h3>Checkups</h3>
+      <div class="g-tl">${cs
+        .map((c) => {
+          const top = (c.result.checks && c.result.checks[0] && c.result.checks[0].cause) || (c.result.causes && c.result.causes[0]) || "";
+          return `<button class="g-item" data-id="${safe(c.id)}"><img src="${img(c.thumb || c.photo)}" alt=""><span>
+            <b>${safe(when(c.at))}</b> <span class="status ${safe(c.result.status)}">${LABEL[c.result.status] ?? ""}</span>
+            <small>${safe(c.result.summary || "")}</small>${top ? `<small>Main cause: ${safe(top)}</small>` : ""}</span></button>`;
+        })
+        .join("")}</div>
+      <button class="ghost g-remove" id="gRemove">Remove ${safe(p.name.toLowerCase())}</button>
+      <div class="bar-spacer"></div>`;
+    for (const it of plantScreen.querySelectorAll(".g-item"))
+      it.onclick = () => {
+        const c = cs.find((x) => x.id === it.dataset.id);
+        if (!c) return;
+        renderResult({ at: c.at, ask: c.ask, thumb: c.thumb, result: c.result, _filed: true }, c.photo);
+        show("s-result");
+      };
+    plantScreen.querySelector("#gRecheck").onclick = () => recheck(p, latest);
+    const rm = plantScreen.querySelector("#gRemove");
+    rm.onclick = async () => {
+      if (!rm.dataset.armed) {
+        rm.dataset.armed = "1";
+        rm.textContent = "Tap again to remove it and its photos";
+        return;
+      }
+      await removePlant(p.id);
+      await refreshBtn();
+      openList();
+    };
+    show("s-plant");
+  }
+
+  function recheck(p, latest) {
+    recheckId = p.id;
+    const name = document.getElementById("plantName");
+    if (name) name.value = p.name;
+    last.innerHTML = `<img src="${img(latest ? latest.thumb || latest.photo : p.thumb)}" alt=""><div><b>Re-checking ${safe(p.name.toLowerCase())}</b>
+      <small>Last time (${safe(when(p.lastAt))}): ${LABEL[p.lastStatus] ?? ""}. Try the same angle so we can compare.</small></div>`;
+    last.hidden = false;
+    show("s-ask");
+    const cam = document.getElementById("photoCam");
+    if (cam) cam.click();
+  }
+
+  // ---------- hook into results ----------
+  const base = renderResult;
+  window.renderResult = function (entry, fullPhoto) {
+    base(entry, fullPhoto);
+    saved.className = "g-saved";
+    // A fresh diagnosis comes with the full photo and a timestamp from just now; reopening an old one doesn't.
+    const fresh = fullPhoto && entry && entry.at && Date.now() - entry.at < 60000 && !entry._filed;
+    if (!fresh) return;
+    entry._filed = true;
+    last.hidden = true;
+    fileCheckup(entry, fullPhoto)
+      .then(async (p) => {
+        saved.innerHTML = `🪴 <span>Saved to My plants: <b>${safe(p.name)}</b> · ${p.count} checkup${p.count > 1 ? "s" : ""}</span>`;
+        saved.className = "g-saved on";
+        saved.onclick = () => openPlant(p.id);
+        await refreshBtn();
+      })
+      .catch(() => {});
+  };
+
+  // Bring in checkups saved before My plants existed (app.js's itp-history), once.
+  (async () => {
+    try {
+      if (!localStorage.getItem("itp-garden-imported") && typeof loadHistory === "function" && (await allPlants()).length === 0) {
+        for (const e of loadHistory().slice().reverse()) if (e && e.result) await fileCheckup(e, null);
+      }
+      localStorage.setItem("itp-garden-imported", "1");
+    } catch {}
+    refreshBtn();
+  })();
+})();
