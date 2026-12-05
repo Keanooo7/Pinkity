@@ -345,17 +345,96 @@ $("share").onclick = async () => {
   if (!e) return;
   const d = e.result;
   const text =
-    `${cap(d.plant)}: ${STATUS_LABEL[d.status] ?? d.status}\n${d.summary}\n\nDo today:\n` +
+    `${cap(d.plant)}: ${STATUS_LABEL[d.status] ?? d.status} · health ${scoreOf(d)}/100\n${d.summary}\n\nDo today:\n` +
     (d.do_today || d.fixes || []).map((t) => `• ${t}`).join("\n") +
     `\n\nChecked with Pink Thumb 🌸`;
+  const btn = $("share");
+  btn.disabled = true;
   try {
-    if (navigator.share) await navigator.share({ title: `My ${d.plant} checkup`, text });
-    else {
+    // An image card first (Snapchat, Instagram, Messages take it as a photo); plain text where files can't be shared.
+    let file = null;
+    try {
+      const blob = await shareCard(e);
+      file = new File([blob], `pink-thumb-${String(d.plant || "plant").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, { type: "image/png" });
+    } catch {}
+    if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: `My ${d.plant} checkup`, text: `My ${d.plant} is ${scoreOf(d)}/100 on Pink Thumb 🌸` });
+    else if (navigator.share) await navigator.share({ title: `My ${d.plant} checkup`, text });
+    else if (file) {
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
+      a.click();
+      toast("Saved your Pink Thumb card");
+    } else {
       await navigator.clipboard.writeText(text);
       toast("Copied to clipboard");
     }
-  } catch {}
+  } catch {
+  } finally {
+    btn.disabled = false;
+  }
 };
+
+/** A 1080x1350 story card: photo, plant, status, health score, change and this plant's progress line. */
+async function shareCard(entry) {
+  const d = entry.result;
+  const W = 1080, H = 1350;
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#ffe1f3"); bg.addColorStop(0.55, "#ffbaff"); bg.addColorStop(1, "#ff6aa9");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const font = (w, px) => `${w} ${px}px -apple-system, "SF Pro Rounded", system-ui, sans-serif`;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+
+  // photo
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = $("resultPhoto").src; });
+  const px = 70, py = 150, pw = W - 140, ph = 640;
+  g.save(); rr(px, py, pw, ph, 48); g.clip();
+  const s = Math.max(pw / img.width, ph / img.height);
+  g.drawImage(img, px + (pw - img.width * s) / 2, py + (ph - img.height * s) / 2, img.width * s, img.height * s);
+  g.restore();
+  g.lineWidth = 10; g.strokeStyle = "#fff"; rr(px, py, pw, ph, 48); g.stroke();
+
+  // header
+  g.fillStyle = "#5c1a3b"; g.font = font(800, 54); g.fillText("🌸 Pink Thumb", 70, 100);
+  g.font = font(600, 34); g.textAlign = "right"; g.fillStyle = "#9b3d6a";
+  g.fillText(new Date(entry.at || Date.now()).toLocaleDateString(undefined, { month: "short", day: "numeric" }), W - 70, 100);
+  g.textAlign = "left";
+
+  // panel
+  const y0 = 830;
+  g.fillStyle = "rgba(255,255,255,.82)"; rr(70, y0, W - 140, 440, 44); g.fill();
+  const score = scoreOf(d);
+  g.fillStyle = score >= 70 ? "#2fa36b" : score >= 40 ? "#e08a1e" : "#d93a4a";
+  g.font = font(900, 150); g.fillText(String(score), 110, y0 + 165);
+  const sw = g.measureText(String(score)).width;
+  g.fillStyle = "#a0647f"; g.font = font(700, 44); g.fillText("/100", 120 + sw, y0 + 165);
+  g.fillStyle = "#5c1a3b"; g.font = font(800, 60);
+  g.fillText(cap(String(d.plant || "My plant")).slice(0, 18), 500, y0 + 95);
+  g.font = font(700, 38); g.fillStyle = "#c2185b";
+  g.fillText((STATUS_LABEL[d.status] ?? "").slice(0, 24), 500, y0 + 150);
+
+  // progress line for this plant
+  const key = String(d.plant || "").trim().toLowerCase();
+  let series = loadHistory().filter((x) => String(x.result?.plant || "").trim().toLowerCase() === key).slice(0, 8).reverse();
+  if (!series.some((x) => x.at === entry.at)) series = [...series, entry].slice(-8);
+  const prev = series.length > 1 ? scoreOf(series[series.length - 2].result) : null;
+  g.font = font(700, 38); g.fillStyle = "#5c1a3b";
+  g.fillText(prev === null ? "First checkup 🌱" : score > prev ? `▲ up ${score - prev} since last checkup` : score < prev ? `▼ down ${prev - score} since last checkup` : "Holding steady", 110, y0 + 240);
+  if (series.length > 1) {
+    const cx = 110, cw = W - 220, cy = y0 + 280, ch = 120;
+    const pts = series.map((x, i) => [cx + (i * cw) / (series.length - 1), cy + ch - (scoreOf(x.result) / 100) * ch]);
+    g.strokeStyle = "#ff3d8f"; g.lineWidth = 8; g.lineJoin = "round"; g.lineCap = "round";
+    g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    pts.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, i === pts.length - 1 ? 14 : 9, 0, Math.PI * 2); g.fillStyle = i === pts.length - 1 ? "#ff3d8f" : "#fff"; g.fill(); g.lineWidth = 5; g.strokeStyle = "#ff3d8f"; g.stroke(); });
+  } else {
+    g.font = font(600, 32); g.fillStyle = "#a0647f";
+    const line = String(d.summary || "").slice(0, 60);
+    g.fillText(line + (String(d.summary || "").length > 60 ? "…" : ""), 110, y0 + 320);
+  }
+  g.font = font(700, 30); g.fillStyle = "#ffffff"; g.textAlign = "center";
+  g.fillText("Checked with Pink Thumb · your plant doctor", W / 2, H - 30);
+  return await new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("no image"))), "image/png"));
+}
 
 // ---------- history (return visits) ----------
 const loadHistory = () => {
