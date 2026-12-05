@@ -164,3 +164,35 @@ button { font: inherit; cursor: pointer; }
   font-size: 14px; z-index: 20; max-width: 90vw; text-align: center;
 }
 [hidden] { display: none !important; }
+
+/* ---- doctor-only screens ---- */
+.photo-drop { margin-bottom: 16px; }
+.chip small { display: block; font-weight: 500; font-size: 11px; opacity: .8; }
+.chips { margin-bottom: 4px; }
+#kinds .chip { flex: 1 1 calc(50% - 8px); }
+.chips.small { margin: -4px 0 8px; }
+.chips.small .chip { flex: 0 0 auto; min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+.field.zip { margin-top: 16px; }
+.field small { font-weight: 500; opacity: .8; }
+
+.result-head { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.result-head img { width: 96px; height: 96px; object-fit: cover; border-radius: 18px; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(194, 24, 91, .2); }
+.result-head h2 { margin: 4px 0 0; }
+.answer { font-size: 19px; line-height: 1.35; font-weight: 600; margin: 16px 0 10px; }
+.ctx { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctx-chip { background: rgba(255,255,255,.75); border: 1px solid var(--pink-200); padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+
+.cause-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.cause-top b { margin: 0; }
+.lvl { flex: none; font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; }
+.lvl.high { background: var(--pink-500); color: #fff; }
+.lvl.medium { border: 2px solid var(--pink-500); color: var(--pink-700); }
+.lvl.low { background: var(--pink-100); color: var(--pink-700); }
+.how { margin-top: 8px; font-size: 14px; color: var(--pink-900); }
+
+.todo { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 15px; }
+.todo + .todo { border-top: 1px solid var(--pink-100); }
+.todo input { width: 22px; height: 22px; accent-color: var(--pink-500); flex: none; margin: 0; }
+.todo input:checked + span { text-decoration: line-through; opacity: .55; }
+.expert { border-left: 5px solid var(--pink-500); margin-top: 14px; }
+.conf { margin: 8px 2px 0; }

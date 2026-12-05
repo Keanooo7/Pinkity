@@ -19,79 +19,83 @@
   </header>
 
   <main>
-    <!-- 1. Zip → zone -->
-    <section class="screen" id="s-zip">
-      <h1>Grow something<br>where you are.</h1>
-      <p class="lede">A garden plan for your exact space and sun, and a plant doctor that knows it.</p>
-      <label class="field">
-        <span>Your zip code</span>
-        <input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="94401" autocomplete="postal-code">
-      </label>
-      <button class="primary" id="findZone">Find my zone</button>
-      <div class="zone-card" id="zoneCard" hidden>
-        <div class="zone-label">Your hardiness zone</div>
-        <div class="zone-big" id="zoneBig">10a</div>
-        <div class="zone-sub" id="zoneSub"></div>
-        <button class="primary" id="toSpace">Map my space →</button>
-      </div>
-    </section>
+    <section class="screen" id="s-ask">
+      <h1>What's wrong<br>with my plant?</h1>
+      <p class="lede">Snap it, ask, and get what to check and what to do today, for your exact spot and weather.</p>
 
-    <!-- 2. Space + sun grid -->
-    <section class="screen" id="s-space" hidden>
-      <h2>What space do you have?</h2>
-      <div class="chips" id="kinds">
-        <button class="chip" data-kind="windowsill">🪟 Windowsill</button>
-        <button class="chip on" data-kind="balcony">🏙️ Balcony</button>
-        <button class="chip" data-kind="backyard">🏡 Backyard</button>
-      </div>
-      <h2>Paint the sunlight</h2>
-      <p class="hint">Pick a brush, then tap or drag across the squares.</p>
-      <div class="brushes" id="brushes">
-        <button class="brush on" data-sun="full"><i class="sw full"></i>Full sun<small>6+ h</small></button>
-        <button class="brush" data-sun="partial"><i class="sw partial"></i>Partial<small>2–6 h</small></button>
-        <button class="brush" data-sun="shade"><i class="sw shade"></i>Shade<small>indirect</small></button>
-        <button class="brush" data-sun="none"><i class="sw none"></i>Erase<small>no soil</small></button>
-      </div>
-      <div class="grid" id="paintGrid"></div>
-      <button class="ghost" id="autoPaint">Fill sun → shade for me</button>
-      <button class="primary" id="makePlan">Plan my garden 🌱</button>
-    </section>
-
-    <!-- 3. Plan -->
-    <section class="screen" id="s-plan" hidden>
-      <h2>Your garden plan <span class="pill" id="planZone"></span></h2>
-      <div class="grid plan" id="planGrid"></div>
-      <div class="why" id="cellWhy">Tap a plant to see why it's there.</div>
-      <div class="card pink-pick" id="pinkPick"></div>
-      <h3>Good neighbours</h3>
-      <div id="companions"></div>
-      <h3>Skip these here</h3>
-      <div id="avoid"></div>
-      <button class="primary" id="toDoctor">🩺 Plant doctor</button>
-      <button class="ghost" id="backToSpace">Edit my space</button>
-    </section>
-
-    <!-- 4. Plant doctor -->
-    <section class="screen" id="s-doctor" hidden>
-      <h2>Plant doctor</h2>
-      <p class="hint">Snap a photo and tell us what it is.</p>
-      <label class="field">
-        <span>What plant is this?</span>
-        <input id="plantName" list="plantList" placeholder="e.g. Basil" autocomplete="off">
-        <datalist id="plantList"></datalist>
-      </label>
       <label class="photo-drop" id="photoDrop">
         <input type="file" id="photo" accept="image/*" capture="environment" hidden>
         <img id="preview" alt="" hidden>
-        <span id="photoHint">📷 Take or choose a photo</span>
+        <span id="photoHint">📷 Take a photo of your plant</span>
       </label>
-      <button class="primary" id="diagnose" disabled>Diagnose</button>
-      <div class="card result" id="result" hidden></div>
-      <button class="ghost" id="backToPlan">← Back to my plan</button>
+
+      <label class="field">
+        <span>What plant is it?</span>
+        <input id="plantName" placeholder="e.g. Basil" autocomplete="off" list="plantList">
+        <datalist id="plantList">
+          <option value="Basil"><option value="Tomato"><option value="Pepper"><option value="Mint"><option value="Monstera">
+          <option value="Pothos"><option value="Fiddle leaf fig"><option value="Succulent"><option value="Orchid"><option value="Rosemary">
+        </datalist>
+      </label>
+
+      <label class="field">
+        <span>Your question</span>
+        <input id="question" placeholder="Why are the leaves turning yellow?" autocomplete="off">
+      </label>
+      <div class="chips small" id="suggest">
+        <button class="chip">Why are the leaves yellow?</button>
+        <button class="chip">Why are the leaves curling?</button>
+        <button class="chip">Is it overwatered?</button>
+        <button class="chip">What are these spots?</button>
+      </div>
+
+      <h3>Where does it live?</h3>
+      <div class="chips" id="kinds">
+        <button class="chip" data-v="windowsill">🪟 Windowsill</button>
+        <button class="chip on" data-v="balcony">🏙️ Balcony</button>
+        <button class="chip" data-v="backyard">🏡 Backyard</button>
+        <button class="chip" data-v="indoor">🛋️ Indoors</button>
+      </div>
+      <h3>How much sun?</h3>
+      <div class="chips" id="suns">
+        <button class="chip" data-v="full">☀️ Full<small>6+ h</small></button>
+        <button class="chip on" data-v="partial">⛅ Partial<small>2–6 h</small></button>
+        <button class="chip" data-v="shade">☁️ Shade<small>indirect</small></button>
+      </div>
+      <label class="field zip">
+        <span>Zip code <small>(for your zone and today's weather)</small></span>
+        <input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="94401" autocomplete="postal-code">
+      </label>
+
+      <button class="primary" id="diagnose" disabled>🩺 Diagnose</button>
+    </section>
+
+    <section class="screen" id="s-result" hidden>
+      <div class="result-head">
+        <img id="resultPhoto" alt="">
+        <div>
+          <span class="status" id="status"></span>
+          <h2 id="resultPlant"></h2>
+        </div>
+      </div>
+      <p class="answer" id="summary"></p>
+      <div class="ctx" id="ctx"></div>
+
+      <h3>Likely causes</h3>
+      <div id="checks"></div>
+
+      <h3>Do today</h3>
+      <div class="card" id="doToday"></div>
+
+      <div class="card expert" id="expert"></div>
+      <div class="conf" id="conf"></div>
+
+      <button class="primary" id="again">📷 Check another plant</button>
+      <button class="ghost" id="edit">← Change the question</button>
     </section>
   </main>
 
-  <div class="loading" id="loading" hidden><div class="bloom">🌸</div><div id="loadingText">Thinking…</div></div>
+  <div class="loading" id="loading" hidden><div class="bloom">🌸</div><div id="loadingText">Examining your plant…</div></div>
   <div class="toast" id="toast" hidden></div>
 
   <script src="app.js"></script>
